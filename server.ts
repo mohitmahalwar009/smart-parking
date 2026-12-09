@@ -1,25 +1,42 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import express, { NextFunction, Request, Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import {
   DESTINATION_BUILDINGS,
-  Profile,
-  UserRole,
-} from './src/shared/parking';
-import { isPostgresConfigured } from './server/db';
-import { DemoRepository } from './server/demoRepository';
-import { PostgresRepository } from './server/pgRepository';
-import { AuthSessionUser, ParkingRepository, RepoError } from './server/repository';
-import { defaultPreferences, hashPassword, verifyPassword } from './server/store';
+  type Profile,
+  type UserRole,
+} from './src/shared/parking.ts';
+import { isPostgresConfigured } from './server/db.ts';
+import { DemoRepository } from './server/demoRepository.ts';
+import { PostgresRepository } from './server/pgRepository.ts';
+import { type AuthSessionUser, type ParkingRepository, RepoError } from './server/repository.ts';
+import { defaultPreferences, hashPassword, verifyPassword } from './server/store.ts';
 
 dotenv.config();
 
+function resolveSessionSecret(): string {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  const secretFile = path.resolve(process.cwd(), 'data', '.session-secret');
+  try {
+    if (fs.existsSync(secretFile)) {
+      const existing = fs.readFileSync(secretFile, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.mkdirSync(path.dirname(secretFile), { recursive: true });
+    fs.writeFileSync(secretFile, generated, { encoding: 'utf8', mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
 const PORT = Number(process.env.PORT || 3000);
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET = resolveSessionSecret();
 const COOKIE_NAME = 'sp_session';
 
 const repo: ParkingRepository = isPostgresConfigured()
@@ -115,8 +132,80 @@ function clearSessionCookie(res: Response, req: Request): void {
   );
 }
 
+let cachedFirebaseProjectId: string | null = null;
+function getFirebaseProjectId(): string | null {
+  if (cachedFirebaseProjectId) return cachedFirebaseProjectId;
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: string };
+      if (cfg.projectId) cachedFirebaseProjectId = cfg.projectId;
+    }
+  } catch {
+    // ignore missing config
+  }
+  return cachedFirebaseProjectId;
+}
+
+let cachedCerts: { certs: Record<string, string>; expiresAt: number } | null = null;
+async function getGooglePublicCerts(): Promise<Record<string, string>> {
+  if (cachedCerts && Date.now() < cachedCerts.expiresAt) {
+    return cachedCerts.certs;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+  );
+  if (!resp.ok) return {};
+  const certs = (await resp.json()) as Record<string, string>;
+  const cc = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cc.match(/max-age=(\d+)/);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600_000;
+  cachedCerts = { certs, expiresAt: Date.now() + ttlMs };
+  return certs;
+}
+
+async function verifyFirebaseIdToken(
+  token: string,
+): Promise<{ uid: string; email?: string; name?: string } | null> {
+  const projectId = getFirebaseProjectId();
+  if (!projectId) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as {
+      alg?: string;
+      kid?: string;
+    };
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      email?: string;
+      name?: string;
+    };
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    if (payload.aud !== projectId || payload.iss !== `https://securetoken.google.com/${projectId}`) {
+      return null;
+    }
+    if (!payload.sub || !payload.exp || payload.exp * 1000 <= Date.now()) return null;
+
+    const certs = await getGooglePublicCerts();
+    const cert = certs[header.kid];
+    if (!cert) return null;
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    const valid = verifier.verify(cert, Buffer.from(parts[2], 'base64url'));
+    if (!valid) return null;
+    return { uid: payload.sub, email: payload.email, name: payload.name };
+  } catch {
+    return null;
+  }
+}
+
 interface AuthedRequest extends Request {
   user?: AuthSessionUser;
+  firebaseUser?: { uid: string; email?: string; name?: string };
   sessionPayload?: SessionPayload;
 }
 
@@ -133,6 +222,9 @@ async function attachUser(req: AuthedRequest, _res: Response, next: NextFunction
           req.sessionPayload = payload;
         }
       }
+    } else if (token && (req.path === '/assistant' || req.path === '/map')) {
+      const fbUser = await verifyFirebaseIdToken(token);
+      if (fbUser) req.firebaseUser = fbUser;
     }
     next();
   } catch (err) {
@@ -278,7 +370,7 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
         remember: parsed.data.rememberMe,
       });
       setSessionCookie(res, req, token, parsed.data.rememberMe);
-      res.json({ user: stripAuthFields(user), mode: repo.mode });
+      res.json({ user: stripAuthFields(user), mode: repo.mode, sessionToken: token });
     }),
   );
 
@@ -328,7 +420,7 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
         remember: true,
       });
       setSessionCookie(res, req, token, true);
-      res.status(201).json({ user: created });
+      res.status(201).json({ user: created, sessionToken: token });
     }),
   );
 
@@ -360,7 +452,7 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
       remember,
     });
     setSessionCookie(res, req, token, remember);
-    res.json({ ok: true });
+    res.json({ ok: true, sessionToken: token });
   });
 
   app.post(
@@ -872,21 +964,68 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
   // --- PARKING ASSISTANT (SERVER-SIDE GEMINI OR HONEST MOCK) ---
   app.post(
     '/api/assistant',
-    requireAuth,
     wrap(async (req: AuthedRequest, res: Response) => {
+      if (!req.user && !req.firebaseUser) {
+        res.status(401).json({ error: 'Authentication required.' });
+        return;
+      }
+
       const prompt = String(req.body?.message ?? '').trim();
       if (!prompt) {
         res.status(400).json({ error: 'Enter a question for the assistant.' });
         return;
       }
 
-      const viewer = stripAuthFields(req.user!);
-      const snap = await repo.getMapSnapshot(Date.now(), viewer);
-      const zoneSummaries = snap.zones.map((z) => {
-        const zSlots = snap.slots.filter((s) => s.zone.id === z.id);
-        const free = zSlots.filter((s) => s.state === 'available').length;
-        return `${z.code} (${z.label}): ${free} free of ${zSlots.length} bays`;
-      });
+      const fbCtx = req.firebaseUser && req.body?.firebaseContext ? req.body.firebaseContext : null;
+
+      let zoneSummaries: string[] = [];
+      let totalBays = 46;
+      let freeBays = 0;
+      let roleContext = '';
+
+      if (fbCtx && Array.isArray(fbCtx.zones)) {
+        const zList = fbCtx.zones as Array<{
+          id: string;
+          code: string;
+          label: string;
+          total: number;
+          freeCount: number;
+          sampleFreeLabels: string[];
+        }>;
+        zoneSummaries = zList.map((z) => `${z.code} (${z.label}): ${z.freeCount} free of ${z.total} bays`);
+        totalBays = Number(fbCtx.stats?.total ?? 46);
+        freeBays = Number(fbCtx.stats?.available ?? 0);
+        const role = fbCtx.role === 'attendant' ? 'attendant' : 'driver';
+        const dName = String(fbCtx.display_name || req.firebaseUser?.name || 'User');
+        const mySlots = Array.isArray(fbCtx.mySlots) ? fbCtx.mySlots : [];
+        roleContext =
+          role === 'driver'
+            ? `User is a driver (${dName}). Never reveal any other driver's personal data. Only discuss overall zone counts and the user's own bookings: ${JSON.stringify(mySlots)}.`
+            : `User is an attendant (${dName}). Overstays: ${Number(fbCtx.overstaysCount ?? 0)}.`;
+      } else {
+        const viewer = req.user ? stripAuthFields(req.user) : undefined;
+        const snap = await repo.getMapSnapshot(Date.now(), viewer);
+        zoneSummaries = snap.zones.map((z) => {
+          const zSlots = snap.slots.filter((s) => s.zone.id === z.id);
+          const free = zSlots.filter((s) => s.state === 'available').length;
+          return `${z.code} (${z.label}): ${free} free of ${zSlots.length} bays`;
+        });
+        totalBays = snap.stats.total;
+        freeBays = snap.stats.available;
+        roleContext =
+          req.user!.role === 'driver'
+            ? `User is a driver (${req.user!.display_name}). Never reveal any other driver's personal data. Only discuss overall zone counts and the user's own bookings: ${JSON.stringify(
+                snap.slots
+                  .filter((s) => s.is_mine)
+                  .map((s) => ({
+                    slot: s.slot.label,
+                    zone: s.zone.code,
+                    state: s.state,
+                    reservation: s.reservation_summary,
+                  })),
+              )}.`
+            : `User is an attendant (${req.user!.display_name}). Overstays: ${snap.slots.filter((s) => s.is_overstay).length}.`;
+      }
 
       const apiKey = process.env.GEMINI_API_KEY;
       const hasRealKey = Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY' && apiKey.length > 12);
@@ -897,6 +1036,57 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
         let flyToZoneId: string | null = null;
         let flyToSlotId: string | null = null;
 
+        if (fbCtx && Array.isArray(fbCtx.zones)) {
+          const zList = fbCtx.zones as Array<{
+            id: string;
+            code: string;
+            freeCount: number;
+            sampleFreeLabels: string[];
+          }>;
+          const byCode = (code: string) => zList.find((z) => z.code === code);
+          const mySlots = (Array.isArray(fbCtx.mySlots) ? fbCtx.mySlots : []) as Array<{
+            slotId: string;
+            slotLabel: string;
+            zoneCode: string;
+            state: string;
+          }>;
+          if (q.includes('zone a') || q.includes('north')) {
+            const z = byCode('Zone A');
+            flyToZoneId = z?.id ?? null;
+            reply = `Zone A currently has ${z?.freeCount ?? 0} available bays (${(z?.sampleFreeLabels ?? []).join(', ')}). Availability reflects reservations and manual attendant records.`;
+          } else if (q.includes('zone b') || q.includes('innovation')) {
+            const z = byCode('Zone B');
+            flyToZoneId = z?.id ?? null;
+            reply = `Zone B has ${z?.freeCount ?? 0} free bays (${(z?.sampleFreeLabels ?? []).join(', ')}).`;
+          } else if (q.includes('zone c') || q.includes('library')) {
+            const z = byCode('Zone C');
+            flyToZoneId = z?.id ?? null;
+            reply = `Zone C has ${z?.freeCount ?? 0} free bays (${(z?.sampleFreeLabels ?? []).join(', ')}).`;
+          } else if (q.includes('zone d') || q.includes('bike') || q.includes('ev')) {
+            const z = byCode('Zone D');
+            const evLabels = Array.isArray(fbCtx.evFreeLabels) ? (fbCtx.evFreeLabels as string[]) : [];
+            flyToZoneId = z?.id ?? null;
+            reply = `Zone D has ${z?.freeCount ?? 0} free bays, and across campus there are free EV bays (${evLabels.join(', ')}).`;
+          } else if (q.includes('my car') || q.includes('parked') || q.includes('where')) {
+            const mine = mySlots.find((s) => s.state === 'occupied');
+            if (mine) {
+              flyToSlotId = mine.slotId;
+              reply = `Your vehicle was recorded inside bay ${mine.slotLabel} (${mine.zoneCode}). Note: based on attendant entry records, not live GPS.`;
+            } else if (mySlots[0]) {
+              flyToSlotId = mySlots[0].slotId;
+              reply = `No vehicle is currently recorded inside, but your reservation is for bay ${mySlots[0].slotLabel} (${mySlots[0].zoneCode}).`;
+            } else {
+              reply = 'You have no active parked vehicle or upcoming reservation right now.';
+            }
+          } else {
+            reply = `Across all 4 zones, ${freeBays} of ${totalBays} bays are currently free. ${zoneSummaries.join('; ')}.`;
+          }
+          res.json({ mode: 'mock', reply, flyToZoneId, flyToSlotId });
+          return;
+        }
+
+        const viewer = stripAuthFields(req.user!);
+        const snap = await repo.getMapSnapshot(Date.now(), viewer);
         const byCode = (code: string) => snap.zones.find((z) => z.code === code);
         if (q.includes('zone a') || q.includes('north')) {
           const z = byCode('Zone A');
@@ -946,19 +1136,6 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
           apiKey,
           httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
         });
-        const roleContext =
-          req.user!.role === 'driver'
-            ? `User is a driver (${req.user!.display_name}). Never reveal any other driver's personal data. Only discuss overall zone counts and the user's own bookings: ${JSON.stringify(
-                snap.slots
-                  .filter((s) => s.is_mine)
-                  .map((s) => ({
-                    slot: s.slot.label,
-                    zone: s.zone.code,
-                    state: s.state,
-                    reservation: s.reservation_summary,
-                  })),
-              )}.`
-            : `User is an attendant (${req.user!.display_name}). Overstays: ${snap.slots.filter((s) => s.is_overstay).length}.`;
 
         const response = await ai.models.generateContent({
           model: 'gemini-4-hydrogen',
@@ -992,13 +1169,16 @@ export async function createSmartParkApp(options?: { attachFrontend?: boolean })
 
   // --- VITE / STATIC SERVING ---
   if (options?.attachFrontend !== false) {
-    if (process.env.NODE_ENV === 'production') {
+    const isProduction =
+      process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
+    if (isProduction) {
       const distDir = path.resolve(process.cwd(), 'dist');
       app.use(express.static(distDir));
       app.get('*', (_req, res) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });
     } else {
+      const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
         server: { middlewareMode: true },
         appType: 'spa',

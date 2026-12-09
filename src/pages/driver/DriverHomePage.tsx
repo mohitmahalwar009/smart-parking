@@ -725,7 +725,15 @@ export const DriverHomePage: React.FC = () => {
                       ? 'Remove bay from favourites'
                       : 'Add bay to favourites'
                   }
-                  onClick={() => toggleFavourite({ slot_id: selectedSnapshot.slot.id })}
+                  onClick={() =>
+                    toggleFavourite({ slot_id: selectedSnapshot.slot.id }).catch((err) =>
+                      pushToast({
+                        type: 'error',
+                        title: 'Could not update favourite',
+                        description: err instanceof Error ? err.message : 'Please try again.',
+                      }),
+                    )
+                  }
                   className="p-2 rounded-lg border border-[var(--sp-border)] hover:bg-[var(--sp-surface-elevated)]"
                 >
                   <Star

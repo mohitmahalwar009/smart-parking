@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSmartParkStore } from '../../store/useSmartParkStore';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, setDemoSessionToken } from '../../lib/api';
 import { Button, Modal } from '../ui/Primitives';
 
 export const SessionManager: React.FC = () => {
@@ -110,7 +110,10 @@ export const SessionManager: React.FC = () => {
     lastActivityRef.current = Date.now();
     setWarningOpen(false);
     try {
-      await apiFetch('/api/auth/keepalive', { method: 'POST' });
+      const res = await apiFetch<{ ok: boolean; sessionToken?: string }>('/api/auth/keepalive', {
+        method: 'POST',
+      });
+      if (res.sessionToken) setDemoSessionToken(res.sessionToken);
     } catch {
       // ignore
     }

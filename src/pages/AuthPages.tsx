@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { AlertCircle, ArrowLeft, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
-import { apiFetch, ApiError } from '../lib/api';
+import { apiFetch, ApiError, setDemoSessionToken } from '../lib/api';
 import { useSmartParkStore } from '../store/useSmartParkStore';
 import { Profile, UserRole } from '../shared/parking';
 import { ParkingSceneCanvas } from '../three/ParkingSceneCanvas';
@@ -18,6 +18,7 @@ export const LoginPage: React.FC = () => {
   const user = useSmartParkStore((s) => s.user);
   const authReady = useSmartParkStore((s) => s.authReady);
   const setUser = useSmartParkStore((s) => s.setUser);
+  const signInWithGoogle = useSmartParkStore((s) => s.signInWithGoogle);
   const fetchDriverData = useSmartParkStore((s) => s.fetchDriverData);
   const pushToast = useSmartParkStore((s) => s.pushToast);
 
@@ -33,6 +34,7 @@ export const LoginPage: React.FC = () => {
   const [serverError, setServerError] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [barrierSuccess, setBarrierSuccess] = useState<UserRole | null>(null);
 
   const emailRef = useRef<HTMLInputElement>(null);
@@ -96,7 +98,7 @@ export const LoginPage: React.FC = () => {
     setFieldErrors({});
     setLoading(true);
     try {
-      const res = await apiFetch<{ user: Profile }>('/api/auth/login', {
+      const res = await apiFetch<{ user: Profile; sessionToken?: string }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({
           email: parsed.data.email,
@@ -105,6 +107,7 @@ export const LoginPage: React.FC = () => {
           roleHint,
         }),
       });
+      setDemoSessionToken(res.sessionToken ?? null);
       setUser(res.user);
       if (res.user.role === 'driver') {
         fetchDriverData().catch(() => {});
@@ -128,6 +131,31 @@ export const LoginPage: React.FC = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setServerError(null);
+    setGoogleLoading(true);
+    try {
+      const signedIn = await signInWithGoogle(roleHint);
+      pushToast({
+        type: 'success',
+        title: `Welcome, ${signedIn.display_name}`,
+        description:
+          signedIn.role === 'attendant'
+            ? 'Signed in with Google · Attendant Console ready.'
+            : 'Signed in with Google · Driver portal ready.',
+      });
+      setBarrierSuccess(signedIn.role);
+      window.setTimeout(() => completeRedirect(signedIn.role), 650);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setServerError(msg);
+      }
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -252,7 +280,45 @@ export const LoginPage: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+              <div className="mt-5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-center gap-2.5 font-semibold"
+                  loading={googleLoading}
+                  disabled={loading || cooldownSeconds > 0}
+                  onClick={handleGoogleSignIn}
+                >
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                  <span>Continue with Google (Firebase)</span>
+                </Button>
+                <div className="relative my-4 flex items-center">
+                  <div className="flex-grow border-t border-[var(--sp-border)]" />
+                  <span className="mx-3 text-[11px] uppercase tracking-wider text-[var(--sp-text-muted)]">
+                    or demo credentials
+                  </span>
+                  <div className="flex-grow border-t border-[var(--sp-border)]" />
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <FormField label="Email address" htmlFor="login-email" error={fieldErrors.email} required>
                   <Input
                     ref={emailRef}
@@ -375,6 +441,7 @@ export const LoginPage: React.FC = () => {
 export const RegisterPage: React.FC = () => {
   const user = useSmartParkStore((s) => s.user);
   const setUser = useSmartParkStore((s) => s.setUser);
+  const signInWithGoogle = useSmartParkStore((s) => s.signInWithGoogle);
   const fetchDriverData = useSmartParkStore((s) => s.fetchDriverData);
   const navigate = useNavigate();
 
@@ -388,6 +455,7 @@ export const RegisterPage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   if (user) {
     return <Navigate to={user.role === 'attendant' ? '/ops' : '/app'} replace />;
@@ -421,7 +489,7 @@ export const RegisterPage: React.FC = () => {
     setErrors({});
     setLoading(true);
     try {
-      const res = await apiFetch<{ user: Profile }>('/api/auth/register', {
+      const res = await apiFetch<{ user: Profile; sessionToken?: string }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
           display_name: fullName.trim(),
@@ -431,6 +499,7 @@ export const RegisterPage: React.FC = () => {
           password,
         }),
       });
+      setDemoSessionToken(res.sessionToken ?? null);
       setUser(res.user);
       await fetchDriverData().catch(() => {});
       navigate('/app', { replace: true });
@@ -465,7 +534,45 @@ export const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+        <div className="mt-5">
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full justify-center gap-2.5 font-semibold"
+            loading={googleLoading}
+            disabled={loading}
+            onClick={async () => {
+              setServerError(null);
+              setGoogleLoading(true);
+              try {
+                await signInWithGoogle('driver');
+                navigate('/app', { replace: true });
+              } catch (err) {
+                const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
+                if (!msg.includes('popup-closed-by-user')) setServerError(msg);
+              } finally {
+                setGoogleLoading(false);
+              }
+            }}
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+            </svg>
+            <span>Sign up with Google (Firebase)</span>
+          </Button>
+          <div className="relative my-4 flex items-center">
+            <div className="flex-grow border-t border-[var(--sp-border)]" />
+            <span className="mx-3 text-[11px] uppercase tracking-wider text-[var(--sp-text-muted)]">
+              or demo registration
+            </span>
+            <div className="flex-grow border-t border-[var(--sp-border)]" />
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Full name" htmlFor="reg-name" error={errors.fullName} required>
               <Input

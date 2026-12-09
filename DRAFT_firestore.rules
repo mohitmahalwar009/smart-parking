@@ -1,0 +1,475 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mohit.gla_cs26@gla.ac.in' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAttendant() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'attendant'
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'id', 'role', 'display_name', 'email', 'phone', 'campus_id',
+          'staff_id', 'assigned_lot', 'department', 'avatar_url',
+          'avatar_colour', 'disabled', 'preferences', 'created_at',
+          'last_sign_in_at', 'updated_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'role', 'display_name', 'email', 'phone', 'campus_id',
+          'staff_id', 'assigned_lot', 'department', 'avatar_url',
+          'avatar_colour', 'disabled', 'preferences', 'created_at',
+          'last_sign_in_at', 'updated_at'
+        ]) &&
+        isValidId(data.id) &&
+        data.role is string && data.role in ['driver', 'attendant'] &&
+        data.display_name is string && data.display_name.size() >= 1 && data.display_name.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 24 &&
+        data.campus_id is string && data.campus_id.size() <= 40 &&
+        data.staff_id is string && data.staff_id.size() <= 40 &&
+        data.assigned_lot is string && data.assigned_lot.size() <= 80 &&
+        data.department is string && data.department.size() <= 80 &&
+        (data.avatar_url == null || (data.avatar_url is string && data.avatar_url.size() <= 350000)) &&
+        data.avatar_colour is string && data.avatar_colour.size() == 7 && data.avatar_colour.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.disabled is bool &&
+        data.preferences is map && data.preferences.keys().size() <= 24 &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp &&
+        (data.last_sign_in_at == null || data.last_sign_in_at is timestamp);
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'granted_at']) &&
+        data.keys().hasOnly(['uid', 'email', 'granted_at']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.granted_at is timestamp;
+    }
+
+    function isValidZone(data) {
+      return data.keys().hasAll(['id', 'code', 'label', 'description', 'x', 'z', 'width', 'depth', 'accentHex', 'is_public']) &&
+        data.keys().hasOnly(['id', 'code', 'label', 'description', 'x', 'z', 'width', 'depth', 'accentHex', 'is_public']) &&
+        isValidId(data.id) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 24 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        data.description is string && data.description.size() <= 240 &&
+        data.x is number && data.z is number &&
+        data.width is number && data.depth is number &&
+        data.accentHex is string && data.accentHex.size() == 7 && data.accentHex.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.is_public is bool;
+    }
+
+    function isValidSlot(data) {
+      return data.keys().hasAll(['id', 'zone_id', 'label', 'type', 'x', 'z', 'rotation', 'manual_occupied', 'blocked_reason', 'is_public', 'updated_at']) &&
+        data.keys().hasOnly(['id', 'zone_id', 'label', 'type', 'x', 'z', 'rotation', 'manual_occupied', 'blocked_reason', 'is_public', 'updated_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.zone_id) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 16 &&
+        data.type is string && data.type in ['car', 'bike', 'ev', 'accessible'] &&
+        data.x is number && data.z is number && data.rotation is number &&
+        data.manual_occupied is bool &&
+        (data.blocked_reason == null || (data.blocked_reason is string && data.blocked_reason.size() <= 160)) &&
+        data.is_public is bool &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['id', 'user_id', 'nickname', 'type', 'colour', 'plate_number', 'accessibility_flag', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['id', 'user_id', 'nickname', 'type', 'colour', 'plate_number', 'accessibility_flag', 'created_at', 'updated_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.user_id) &&
+        data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 40 &&
+        data.type is string && data.type in ['hatchback', 'sedan', 'suv', 'motorbike', 'ev'] &&
+        data.colour is string && data.colour.size() == 7 && data.colour.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.plate_number is string && data.plate_number.size() <= 20 &&
+        data.accessibility_flag is bool &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidFavourite(data) {
+      return data.keys().hasAll(['id', 'user_id', 'slot_id', 'zone_id', 'created_at']) &&
+        data.keys().hasOnly(['id', 'user_id', 'slot_id', 'zone_id', 'created_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.user_id) &&
+        ((data.slot_id is string && isValidId(data.slot_id) && data.zone_id == null) ||
+         (data.zone_id is string && isValidId(data.zone_id) && data.slot_id == null)) &&
+        data.created_at is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['id', 'slot_id', 'user_id', 'vehicle_id', 'start_at', 'end_at', 'status', 'reservation_code', 'modified_count', 'extended_count', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['id', 'slot_id', 'user_id', 'vehicle_id', 'start_at', 'end_at', 'status', 'reservation_code', 'modified_count', 'extended_count', 'created_at', 'updated_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.slot_id) &&
+        isValidId(data.user_id) &&
+        (data.vehicle_id == null || isValidId(data.vehicle_id)) &&
+        data.start_at is string && data.start_at.size() >= 20 && data.start_at.size() <= 35 &&
+        data.end_at is string && data.end_at.size() >= 20 && data.end_at.size() <= 35 &&
+        data.status is string && data.status in ['confirmed', 'cancelled', 'completed', 'no_show'] &&
+        data.reservation_code is string && data.reservation_code.size() >= 4 && data.reservation_code.size() <= 24 &&
+        data.modified_count is int && data.modified_count >= 0 && data.modified_count <= 20 &&
+        data.extended_count is int && data.extended_count >= 0 && data.extended_count <= 20 &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidSlotOccupancy(data) {
+      return data.keys().hasAll(['id', 'slot_id', 'start_at', 'end_at', 'status', 'entered_at', 'exited_at', 'vehicle_type', 'vehicle_colour', 'updated_at']) &&
+        data.keys().hasOnly(['id', 'slot_id', 'start_at', 'end_at', 'status', 'entered_at', 'exited_at', 'vehicle_type', 'vehicle_colour', 'updated_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.slot_id) &&
+        data.start_at is string && data.start_at.size() >= 20 && data.start_at.size() <= 35 &&
+        data.end_at is string && data.end_at.size() >= 20 && data.end_at.size() <= 35 &&
+        data.status is string && data.status in ['confirmed', 'cancelled', 'completed', 'no_show'] &&
+        (data.entered_at == null || (data.entered_at is string && data.entered_at.size() >= 20 && data.entered_at.size() <= 35)) &&
+        (data.exited_at == null || (data.exited_at is string && data.exited_at.size() >= 20 && data.exited_at.size() <= 35)) &&
+        (data.vehicle_type == null || (data.vehicle_type is string && data.vehicle_type in ['hatchback', 'sedan', 'suv', 'motorbike', 'ev'])) &&
+        (data.vehicle_colour == null || (data.vehicle_colour is string && data.vehicle_colour.size() == 7 && data.vehicle_colour.matches('^#[0-9A-Fa-f]{6}$'))) &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidVisit(data) {
+      return data.keys().hasAll(['id', 'reservation_id', 'user_id', 'slot_id', 'entered_at', 'exited_at', 'plate_number', 'vehicle_type', 'vehicle_colour', 'recorded_by_entry', 'recorded_by_exit', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['id', 'reservation_id', 'user_id', 'slot_id', 'entered_at', 'exited_at', 'plate_number', 'vehicle_type', 'vehicle_colour', 'recorded_by_entry', 'recorded_by_exit', 'created_at', 'updated_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.reservation_id) &&
+        isValidId(data.user_id) &&
+        isValidId(data.slot_id) &&
+        data.entered_at is string && data.entered_at.size() >= 20 && data.entered_at.size() <= 35 &&
+        (data.exited_at == null || (data.exited_at is string && data.exited_at.size() >= 20 && data.exited_at.size() <= 35)) &&
+        (data.plate_number == null || (data.plate_number is string && data.plate_number.size() <= 24)) &&
+        (data.vehicle_type == null || (data.vehicle_type is string && data.vehicle_type in ['hatchback', 'sedan', 'suv', 'motorbike', 'ev'])) &&
+        (data.vehicle_colour == null || (data.vehicle_colour is string && data.vehicle_colour.size() == 7 && data.vehicle_colour.matches('^#[0-9A-Fa-f]{6}$'))) &&
+        isValidId(data.recorded_by_entry) &&
+        (data.recorded_by_exit == null || isValidId(data.recorded_by_exit)) &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'user_id', 'type', 'title', 'message', 'reservation_id', 'slot_id', 'dedupe_key', 'created_at', 'read_at']) &&
+        data.keys().hasOnly(['id', 'user_id', 'type', 'title', 'message', 'reservation_id', 'slot_id', 'dedupe_key', 'created_at', 'read_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.user_id) &&
+        data.type is string && data.type in ['starts_soon', 'ends_soon', 'no_show', 'created', 'modified', 'extended', 'cancelled', 'entry', 'exit'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 320 &&
+        (data.reservation_id == null || isValidId(data.reservation_id)) &&
+        (data.slot_id == null || isValidId(data.slot_id)) &&
+        data.dedupe_key is string && data.dedupe_key.size() >= 1 && data.dedupe_key.size() <= 160 &&
+        data.created_at is timestamp &&
+        (data.read_at == null || (data.read_at is string && data.read_at.size() >= 20 && data.read_at.size() <= 35));
+    }
+
+    function isValidAudit(data) {
+      return data.keys().hasAll(['id', 'reservation_id', 'user_id', 'actor_id', 'actor_role', 'action', 'slot_label', 'created_at']) &&
+        data.keys().hasOnly(['id', 'reservation_id', 'user_id', 'actor_id', 'actor_role', 'action', 'slot_label', 'created_at']) &&
+        isValidId(data.id) &&
+        isValidId(data.reservation_id) &&
+        isValidId(data.user_id) &&
+        isValidId(data.actor_id) &&
+        data.actor_role is string && data.actor_role in ['driver', 'attendant', 'system'] &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+        (data.slot_label == null || (data.slot_label is string && data.slot_label.size() <= 24)) &&
+        data.created_at is timestamp;
+    }
+
+    function isValidMetaSeed(data) {
+      return data.keys().hasAll(['seeded', 'version', 'seeded_by', 'seeded_at']) &&
+        data.keys().hasOnly(['seeded', 'version', 'seeded_by', 'seeded_at']) &&
+        data.seeded is bool &&
+        data.version is int && data.version >= 1 &&
+        isValidId(data.seeded_by) &&
+        data.seeded_at is timestamp;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // Connection test sentinel (non-sensitive connectivity check)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    // Seed metadata sentinel
+    match /meta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow create, update: if isAdmin() && isValidId(docId) && isValidMetaSeed(incoming()) && incoming().seeded_by == request.auth.uid && incoming().seeded_at == request.time;
+    }
+
+    // Admin allowlist
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && existing().uid is string;
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminRole(incoming()) && incoming().uid == userId && incoming().granted_at == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // User Profiles (PII-protected)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAttendant());
+      allow list: if isAttendant() && existing().id is string;
+      allow create: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().id == request.auth.uid &&
+        incoming().disabled == false &&
+        (incoming().role == 'driver' || isAdmin()) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        (
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().disabled == existing().disabled &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'display_name', 'email', 'phone', 'campus_id', 'department',
+              'avatar_url', 'avatar_colour', 'preferences', 'last_sign_in_at', 'updated_at'
+            ])) ||
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'display_name', 'phone', 'campus_id', 'staff_id', 'assigned_lot',
+              'department', 'avatar_url', 'avatar_colour', 'disabled', 'preferences',
+              'last_sign_in_at', 'updated_at'
+            ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Public Campus Zones (no PII)
+    match /zones/{zoneId} {
+      allow get: if isValidId(zoneId) && existing().is_public == true;
+      allow list: if existing().is_public == true;
+      allow create, update: if isAdmin() && isValidId(zoneId) && isValidZone(incoming()) && incoming().id == zoneId;
+      allow delete: if isAdmin() && isValidId(zoneId);
+    }
+
+    // Public Campus Slots (no PII)
+    match /slots/{slotId} {
+      allow get: if isValidId(slotId) && existing().is_public == true;
+      allow list: if existing().is_public == true;
+      allow create: if isAdmin() && isValidId(slotId) && isValidSlot(incoming()) && incoming().id == slotId && incoming().updated_at == request.time;
+      allow update: if isAttendant() && isValidId(slotId) && isValidSlot(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().zone_id == existing().zone_id &&
+        incoming().updated_at == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['manual_occupied', 'blocked_reason', 'updated_at']) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(slotId);
+    }
+
+    // Driver Vehicles
+    match /vehicles/{vehicleId} {
+      allow get: if isVerifiedUser() && isValidId(vehicleId) && (existing().user_id == request.auth.uid || isAttendant());
+      allow list: if isVerifiedUser() && (existing().user_id == request.auth.uid || isAttendant());
+      allow create: if isVerifiedUser() && isValidId(vehicleId) && isValidVehicle(incoming()) &&
+        incoming().id == vehicleId &&
+        incoming().user_id == request.auth.uid &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isVerifiedUser() && isValidId(vehicleId) && isValidVehicle(incoming()) &&
+        existing().user_id == request.auth.uid &&
+        incoming().id == existing().id &&
+        incoming().user_id == existing().user_id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'type', 'colour', 'plate_number', 'accessibility_flag', 'updated_at']);
+      allow delete: if isVerifiedUser() && isValidId(vehicleId) && (existing().user_id == request.auth.uid || isAdmin());
+    }
+
+    // Driver Favourites
+    match /favourites/{favouriteId} {
+      allow get: if isVerifiedUser() && isValidId(favouriteId) && existing().user_id == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().user_id == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(favouriteId) && isValidFavourite(incoming()) &&
+        incoming().id == favouriteId &&
+        incoming().user_id == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow delete: if isVerifiedUser() && isValidId(favouriteId) && existing().user_id == request.auth.uid;
+    }
+
+    // Reservations (PII-protected, atomically synced with slot_occupancy)
+    match /reservations/{reservationId} {
+      allow get: if isVerifiedUser() && isValidId(reservationId) && (existing().user_id == request.auth.uid || isAttendant());
+      allow list: if isVerifiedUser() && (existing().user_id == request.auth.uid || isAttendant());
+      allow create: if isVerifiedUser() && isValidId(reservationId) && isValidReservation(incoming()) &&
+        incoming().id == reservationId &&
+        incoming().user_id == request.auth.uid &&
+        incoming().status == 'confirmed' &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        exists(/databases/$(database)/documents/slots/$(incoming().slot_id)) &&
+        get(/databases/$(database)/documents/slots/$(incoming().slot_id)).data.manual_occupied == false &&
+        existsAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)) &&
+        getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.slot_id == incoming().slot_id &&
+        getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.status == 'confirmed' &&
+        getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.start_at == incoming().start_at &&
+        getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.end_at == incoming().end_at;
+      allow update: if isVerifiedUser() && isValidId(reservationId) && isValidReservation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().user_id == existing().user_id &&
+        incoming().reservation_code == existing().reservation_code &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        (
+          // Admin override
+          isAdmin() ||
+          // Driver Modify / Extend (only while confirmed, synced with slot_occupancy)
+          (existing().user_id == request.auth.uid &&
+            existing().status == 'confirmed' &&
+            incoming().status == 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['slot_id', 'start_at', 'end_at', 'modified_count', 'extended_count', 'updated_at']) &&
+            exists(/databases/$(database)/documents/slots/$(incoming().slot_id)) &&
+            get(/databases/$(database)/documents/slots/$(incoming().slot_id)).data.manual_occupied == false &&
+            getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.slot_id == incoming().slot_id &&
+            getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.start_at == incoming().start_at &&
+            getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.end_at == incoming().end_at) ||
+          // Driver Cancel (only while confirmed, synced with slot_occupancy)
+          (existing().user_id == request.auth.uid &&
+            existing().status == 'confirmed' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updated_at']) &&
+            getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.status == 'cancelled') ||
+          // Attendant Complete / No-Show / Cancel (only while confirmed, synced with slot_occupancy)
+          (isAttendant() &&
+            existing().status == 'confirmed' &&
+            incoming().status in ['completed', 'no_show', 'cancelled'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updated_at']) &&
+            getAfter(/databases/$(database)/documents/slot_occupancy/$(reservationId)).data.status == incoming().status)
+        );
+      allow delete: if isAdmin() && isValidId(reservationId);
+    }
+
+    // Sanitized Occupancy Mirror (ZERO PII; drives bay availability & conflict checks)
+    match /slot_occupancy/{occupancyId} {
+      allow get: if isValidId(occupancyId) && existing().status in ['confirmed', 'cancelled', 'completed', 'no_show'];
+      allow list: if existing().status == 'confirmed';
+      allow create: if isVerifiedUser() && isValidId(occupancyId) && isValidSlotOccupancy(incoming()) &&
+        incoming().id == occupancyId &&
+        incoming().updated_at == request.time &&
+        existsAfter(/databases/$(database)/documents/reservations/$(occupancyId)) &&
+        getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.user_id == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.slot_id == incoming().slot_id &&
+        getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.status == incoming().status &&
+        getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.start_at == incoming().start_at &&
+        getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.end_at == incoming().end_at;
+      allow update: if isVerifiedUser() && isValidId(occupancyId) && isValidSlotOccupancy(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updated_at == request.time &&
+        (
+          isAdmin() ||
+          (exists(/databases/$(database)/documents/reservations/$(occupancyId)) &&
+            get(/databases/$(database)/documents/reservations/$(occupancyId)).data.user_id == request.auth.uid &&
+            existing().status == 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['slot_id', 'start_at', 'end_at', 'status', 'updated_at']) &&
+            getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.status == incoming().status &&
+            getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.slot_id == incoming().slot_id &&
+            getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.start_at == incoming().start_at &&
+            getAfter(/databases/$(database)/documents/reservations/$(occupancyId)).data.end_at == incoming().end_at) ||
+          (isAttendant() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'entered_at', 'exited_at', 'vehicle_type', 'vehicle_colour', 'updated_at']))
+        );
+      allow delete: if isAdmin() && isValidId(occupancyId);
+    }
+
+    // Attendant Gate Visits (only attendants can record entry/exit)
+    match /visits/{visitId} {
+      allow get: if isVerifiedUser() && isValidId(visitId) && (existing().user_id == request.auth.uid || isAttendant());
+      allow list: if isVerifiedUser() && (existing().user_id == request.auth.uid || isAttendant());
+      allow create: if isAttendant() && isValidId(visitId) && isValidVisit(incoming()) &&
+        incoming().id == visitId &&
+        incoming().recorded_by_entry == request.auth.uid &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        exists(/databases/$(database)/documents/reservations/$(incoming().reservation_id));
+      allow update: if isAttendant() && isValidId(visitId) && isValidVisit(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reservation_id == existing().reservation_id &&
+        incoming().user_id == existing().user_id &&
+        incoming().slot_id == existing().slot_id &&
+        incoming().entered_at == existing().entered_at &&
+        incoming().recorded_by_entry == existing().recorded_by_entry &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        existing().exited_at == null &&
+        incoming().exited_at != null &&
+        incoming().recorded_by_exit == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['exited_at', 'recorded_by_exit', 'updated_at']);
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow get: if isVerifiedUser() && isValidId(notificationId) && (existing().user_id == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && existing().user_id == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().id == notificationId &&
+        incoming().created_at == request.time &&
+        (incoming().user_id == request.auth.uid || isAttendant());
+      allow update: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        existing().user_id == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read_at']);
+      allow delete: if isVerifiedUser() && isValidId(notificationId) && (existing().user_id == request.auth.uid || isAdmin());
+    }
+
+    // Append-only Reservation Audit Log
+    match /reservation_audit/{auditId} {
+      allow get: if isVerifiedUser() && isValidId(auditId) && (existing().user_id == request.auth.uid || isAttendant());
+      allow list: if isVerifiedUser() && (existing().user_id == request.auth.uid || isAttendant());
+      allow create: if isVerifiedUser() && isValidId(auditId) && isValidAudit(incoming()) &&
+        incoming().id == auditId &&
+        incoming().actor_id == request.auth.uid &&
+        incoming().created_at == request.time &&
+        (
+          (incoming().actor_role == 'driver' && incoming().user_id == request.auth.uid) ||
+          (incoming().actor_role in ['attendant', 'system'] && isAttendant())
+        );
+      allow update, delete: if false;
+    }
+  }
+}

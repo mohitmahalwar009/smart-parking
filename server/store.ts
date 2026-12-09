@@ -2,20 +2,20 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  AppNotification,
-  AuditEntry,
-  Favourite,
-  Profile,
-  Reservation,
-  Slot,
-  SlotType,
-  UserPreferences,
-  UserRole,
-  Vehicle,
-  Visit,
-  Zone,
+  type AppNotification,
+  type AuditEntry,
+  type Favourite,
+  type Profile,
+  type Reservation,
+  type Slot,
+  type SlotType,
+  type UserPreferences,
+  type UserRole,
+  type Vehicle,
+  type Visit,
+  type Zone,
   deriveReservationStatus,
-} from '../src/shared/parking';
+} from '../src/shared/parking.ts';
 
 export interface StoredUser extends Profile {
   password_hash: string;
@@ -719,10 +719,14 @@ class SmartParkStore {
   }
 
   private persist(nextState: DatabaseState = this.state): void {
-    fs.mkdirSync(DB_DIR, { recursive: true });
-    const tmpPath = `${DB_PATH}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(nextState, null, 2), 'utf8');
-    fs.renameSync(tmpPath, DB_PATH);
+    try {
+      fs.mkdirSync(DB_DIR, { recursive: true });
+      const tmpPath = `${DB_PATH}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(nextState, null, 2), 'utf8');
+      fs.renameSync(tmpPath, DB_PATH);
+    } catch (err) {
+      console.warn('SmartPark demo store persistence skipped (in-memory only):', err);
+    }
   }
 
   public getState(): DatabaseState {

@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import {
   AppNotification,
+  AuditEntry,
   DestinationBuilding,
   Favourite,
   MapSlotSnapshot,
@@ -9,12 +12,27 @@ import {
   Reservation,
   Slot,
   ThemePreference,
+  UserRole,
   Vehicle,
   Visit,
   Zone,
-  AuditEntry,
 } from '../shared/parking';
-import { apiFetch } from '../lib/api';
+import { apiFetch, setDemoSessionToken } from '../lib/api';
+import {
+  OperationType,
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  testConnection,
+} from '../lib/firebase';
+import {
+  checkFirestoreSeeded,
+  ensureFirebaseUserProfile,
+  initializeCampusFirestore,
+  isBootstrapAdminEmail,
+  switchAdminPortalRole,
+} from '../lib/firebaseRepo';
 
 export type CameraPreset = 'isometric' | 'top' | 'street' | 'reset';
 
@@ -37,6 +55,9 @@ export interface EnrichedReservation extends Reservation {
 interface SmartParkState {
   user: Profile | null;
   authReady: boolean;
+  authMode: 'firebase' | 'demo' | null;
+  isFirebaseAdmin: boolean;
+  firestoreSeeded: boolean;
   sessionExpiredReason: 'expired' | 'signed_out' | null;
 
   // Theme & non-personal prefs
@@ -94,6 +115,9 @@ interface SmartParkState {
   setQualityTier: (tier: QualityTier) => void;
 
   bootstrapAuth: () => Promise<void>;
+  signInWithGoogle: (preferredRole?: UserRole) => Promise<Profile>;
+  switchPortalRole: (nextRole: UserRole) => Promise<Profile>;
+  seedCampusFirestore: () => Promise<void>;
   setUser: (user: Profile | null) => void;
   logout: (reason?: 'signed_out' | 'expired') => Promise<void>;
 
@@ -153,6 +177,22 @@ function applyThemeToDom(mode: ThemePreference): boolean {
   return isDark;
 }
 
+function applyUserDomPrefs(user: Profile | null) {
+  if (typeof document === 'undefined') return;
+  if (!user) {
+    document.documentElement.classList.remove('reduce-motion', 'text-large');
+    return;
+  }
+  document.documentElement.classList.toggle(
+    'reduce-motion',
+    Boolean(user.preferences.reduce_motion_override),
+  );
+  document.documentElement.classList.toggle(
+    'text-large',
+    user.preferences.text_scale === 'large',
+  );
+}
+
 let initialTheme: ThemePreference = 'system';
 try {
   const saved = localStorage.getItem('smartpark_theme_mode');
@@ -169,9 +209,17 @@ try {
   // ignore
 }
 
+let authUnsubscribe: (() => void) | null = null;
+let occupancyUnsubscribe: (() => void) | null = null;
+let googleSignInRoleHint: UserRole | undefined;
+let signInInProgress = false;
+
 export const useSmartParkStore = create<SmartParkState>((set, get) => ({
   user: null,
   authReady: false,
+  authMode: null,
+  isFirebaseAdmin: false,
+  firestoreSeeded: true,
   sessionExpiredReason: null,
 
   themeMode: initialTheme,
@@ -238,48 +286,191 @@ export const useSmartParkStore = create<SmartParkState>((set, get) => ({
   },
 
   bootstrapAuth: async () => {
+    testConnection().catch(() => {});
+    if (authUnsubscribe) return;
+
+    await new Promise<void>((resolve) => {
+      let resolved = false;
+      const done = () => {
+        if (!resolved) {
+          resolved = true;
+          resolve();
+        }
+      };
+
+      authUnsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+        if (occupancyUnsubscribe) {
+          occupancyUnsubscribe();
+          occupancyUnsubscribe = null;
+        }
+
+        if (fbUser) {
+          if (signInInProgress) {
+            done();
+            return;
+          }
+          try {
+            const [profile, seeded] = await Promise.all([
+              ensureFirebaseUserProfile(fbUser, googleSignInRoleHint),
+              checkFirestoreSeeded(),
+            ]);
+            googleSignInRoleHint = undefined;
+            if (profile.preferences.theme && profile.preferences.theme !== 'system') {
+              const isDark = applyThemeToDom(profile.preferences.theme);
+              set({ themeMode: profile.preferences.theme, resolvedDark: isDark });
+            }
+            applyUserDomPrefs(profile);
+            set({
+              user: profile,
+              authReady: true,
+              authMode: 'firebase',
+              isFirebaseAdmin: isBootstrapAdminEmail(profile.email),
+              firestoreSeeded: seeded,
+              sessionExpiredReason: null,
+            });
+            if (profile.role === 'driver') {
+              get().fetchDriverData().catch(() => {});
+            }
+
+            // Live bounded listener on non-PII slot_occupancy when signed into Firebase
+            const occQuery = query(
+              collection(db, 'slot_occupancy'),
+              where('status', '==', 'confirmed'),
+              limit(150),
+            );
+            let firstSnap = true;
+            occupancyUnsubscribe = onSnapshot(
+              occQuery,
+              () => {
+                if (firstSnap) {
+                  firstSnap = false;
+                  return;
+                }
+                if (!get().scrubTimeIso) {
+                  get().fetchMap().catch(() => {});
+                }
+              },
+              (error) => {
+                handleFirestoreError(error, OperationType.LIST, 'slot_occupancy');
+              },
+            );
+          } catch (err) {
+            console.error('Firebase auth profile sync failed:', err);
+            set({ user: null, authReady: true, authMode: null });
+          }
+          done();
+          return;
+        }
+
+        // Fallback: check Express demo session cookie
+        try {
+          const res = await apiFetch<{ user: Profile | null }>('/api/auth/me');
+          if (res.user) {
+            if (res.user.preferences.theme && res.user.preferences.theme !== 'system') {
+              const isDark = applyThemeToDom(res.user.preferences.theme);
+              set({ themeMode: res.user.preferences.theme, resolvedDark: isDark });
+            }
+            applyUserDomPrefs(res.user);
+            set({
+              user: res.user,
+              authReady: true,
+              authMode: 'demo',
+              isFirebaseAdmin: false,
+              firestoreSeeded: true,
+              sessionExpiredReason: null,
+            });
+            if (res.user.role === 'driver') {
+              get().fetchDriverData().catch(() => {});
+            }
+          } else {
+            setDemoSessionToken(null);
+            set({ user: null, authReady: true, authMode: null, isFirebaseAdmin: false });
+          }
+        } catch {
+          setDemoSessionToken(null);
+          set({ user: null, authReady: true, authMode: null, isFirebaseAdmin: false });
+        }
+        done();
+      });
+    });
+  },
+
+  signInWithGoogle: async (preferredRole) => {
+    signInInProgress = true;
+    googleSignInRoleHint = preferredRole;
+    setDemoSessionToken(null);
     try {
-      const res = await apiFetch<{ user: Profile }>('/api/auth/me');
-      set({ user: res.user, authReady: true, sessionExpiredReason: null });
-      if (res.user.preferences.theme && res.user.preferences.theme !== 'system') {
-        const isDark = applyThemeToDom(res.user.preferences.theme);
-        set({ themeMode: res.user.preferences.theme, resolvedDark: isDark });
-      }
-      if (typeof document !== 'undefined') {
-        document.documentElement.classList.toggle(
-          'reduce-motion',
-          Boolean(res.user.preferences.reduce_motion_override),
-        );
-        document.documentElement.classList.toggle(
-          'text-large',
-          res.user.preferences.text_scale === 'large',
-        );
-      }
-      if (res.user.role === 'driver') {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const [profile, seeded] = await Promise.all([
+        ensureFirebaseUserProfile(cred.user, preferredRole),
+        checkFirestoreSeeded(),
+      ]);
+      googleSignInRoleHint = undefined;
+      applyUserDomPrefs(profile);
+      set({
+        user: profile,
+        authReady: true,
+        authMode: 'firebase',
+        isFirebaseAdmin: isBootstrapAdminEmail(profile.email),
+        firestoreSeeded: seeded,
+        sessionExpiredReason: null,
+      });
+      if (profile.role === 'driver') {
         get().fetchDriverData().catch(() => {});
       }
-    } catch {
-      set({ user: null, authReady: true });
+      return profile;
+    } finally {
+      signInInProgress = false;
     }
+  },
+
+  switchPortalRole: async (nextRole) => {
+    const updated = await switchAdminPortalRole(nextRole);
+    applyUserDomPrefs(updated);
+    set({ user: updated });
+    if (updated.role === 'driver') {
+      get().fetchDriverData().catch(() => {});
+    }
+    await get().fetchMap();
+    return updated;
+  },
+
+  seedCampusFirestore: async () => {
+    const res = await initializeCampusFirestore();
+    set({ firestoreSeeded: true });
+    await get().fetchMap();
+    get().pushToast({
+      type: 'success',
+      title: 'Firestore campus bays initialized',
+      description: `Saved ${res.zonesCreated} zones and ${res.slotsCreated} bays to Cloud Firestore.`,
+    });
   },
 
   setUser: (user) => {
-    set({ user, sessionExpiredReason: null });
-    if (user && typeof document !== 'undefined') {
-      document.documentElement.classList.toggle(
-        'reduce-motion',
-        Boolean(user.preferences.reduce_motion_override),
-      );
-      document.documentElement.classList.toggle(
-        'text-large',
-        user.preferences.text_scale === 'large',
-      );
-    }
+    set({
+      user,
+      authMode: auth.currentUser ? 'firebase' : user ? 'demo' : null,
+      isFirebaseAdmin: user ? Boolean(auth.currentUser && isBootstrapAdminEmail(user.email)) : false,
+      sessionExpiredReason: null,
+    });
+    applyUserDomPrefs(user);
   },
 
   logout: async (reason = 'signed_out') => {
+    if (occupancyUnsubscribe) {
+      occupancyUnsubscribe();
+      occupancyUnsubscribe = null;
+    }
+    setDemoSessionToken(null);
     try {
-      await apiFetch('/api/auth/logout', { method: 'POST' });
+      if (auth.currentUser) {
+        await signOut(auth);
+      }
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'SmartPark' },
+        credentials: 'include',
+      });
     } catch {
       // ignore network error during logout
     }
@@ -294,12 +485,11 @@ export const useSmartParkStore = create<SmartParkState>((set, get) => ({
         // ignore
       }
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.remove('reduce-motion', 'text-large');
-    }
-    // Clear all private cached data immediately
+    applyUserDomPrefs(null);
     set({
       user: null,
+      authMode: null,
+      isFirebaseAdmin: false,
       sessionExpiredReason: reason,
       reservations: [],
       vehicles: [],
@@ -319,20 +509,22 @@ export const useSmartParkStore = create<SmartParkState>((set, get) => ({
 
   fetchMap: async (atIso) => {
     const targetIso = atIso !== undefined ? atIso : get().scrubTimeIso;
-    const query = targetIso ? `?at=${encodeURIComponent(targetIso)}` : '';
+    const queryStr = targetIso ? `?at=${encodeURIComponent(targetIso)}` : '';
     const data = await apiFetch<{
       timestamp: string;
       zones: Zone[];
       slots: MapSlotSnapshot[];
       stats: SmartParkState['mapStats'];
       buildings: DestinationBuilding[];
-    }>(`/api/map${query}`);
+      firestoreSeeded?: boolean;
+    }>(`/api/map${queryStr}`);
     set({
       zones: data.zones,
       mapSlots: data.slots,
       mapStats: data.stats,
       buildings: data.buildings,
       mapTimestamp: data.timestamp,
+      ...(typeof data.firestoreSeeded === 'boolean' ? { firestoreSeeded: data.firestoreSeeded } : {}),
     });
   },
 

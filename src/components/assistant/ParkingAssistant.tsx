@@ -13,6 +13,9 @@ interface ChatItem {
 
 export const ParkingAssistant: React.FC = () => {
   const user = useSmartParkStore((s) => s.user);
+  const zones = useSmartParkStore((s) => s.zones);
+  const mapSlots = useSmartParkStore((s) => s.mapSlots);
+  const mapStats = useSmartParkStore((s) => s.mapStats);
   const flyToZone = useSmartParkStore((s) => s.flyToZone);
   const flyToSlot = useSmartParkStore((s) => s.flyToSlot);
 
@@ -45,7 +48,40 @@ export const ParkingAssistant: React.FC = () => {
         flyToSlotId?: string | null;
       }>('/api/assistant', {
         method: 'POST',
-        body: JSON.stringify({ message: q }),
+        body: JSON.stringify({
+          message: q,
+          firebaseContext: {
+            role: user.role,
+            display_name: user.display_name,
+            stats: mapStats,
+            zones: zones.map((z) => {
+              const zSlots = mapSlots.filter((m) => m.zone.id === z.id);
+              const free = zSlots.filter((m) => m.state === 'available');
+              return {
+                id: z.id,
+                code: z.code,
+                label: z.label,
+                total: zSlots.length,
+                freeCount: free.length,
+                sampleFreeLabels: free.slice(0, 4).map((s) => s.slot.label),
+              };
+            }),
+            evFreeLabels: mapSlots
+              .filter((m) => m.slot.type === 'ev' && m.state === 'available')
+              .slice(0, 4)
+              .map((m) => m.slot.label),
+            mySlots: mapSlots
+              .filter((m) => m.is_mine)
+              .map((m) => ({
+                slotId: m.slot.id,
+                slotLabel: m.slot.label,
+                zoneCode: m.zone.code,
+                state: m.state,
+                reservation: m.reservation_summary,
+              })),
+            overstaysCount: mapSlots.filter((m) => m.is_overstay).length,
+          },
+        }),
       });
       setModeLabel(res.mode);
       setMessages((prev) => [

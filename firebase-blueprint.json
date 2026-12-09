@@ -1,0 +1,590 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "SmartPark user account profile and personal preferences (PII-protected).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["driver", "attendant"],
+          "maxLength": 20
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "campus_id": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "staff_id": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "assigned_lot": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "avatar_url": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "avatar_colour": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "maxLength": 7
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "preferences": {
+          "type": "object"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_sign_in_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "role", "display_name", "email", "created_at", "updated_at"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted allowlist document granting attendant/admin permissions.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "granted_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "granted_at"]
+    },
+    "Zone": {
+      "title": "Zone",
+      "description": "Campus parking zone metadata and 3D layout coordinates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "x": { "type": "number" },
+        "z": { "type": "number" },
+        "width": { "type": "number" },
+        "depth": { "type": "number" },
+        "accentHex": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "maxLength": 7
+        },
+        "is_public": { "type": "boolean" }
+      },
+      "required": ["id", "code", "label", "x", "z", "width", "depth", "accentHex", "is_public"]
+    },
+    "Slot": {
+      "title": "Slot",
+      "description": "Individual campus parking bay in a zone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "zone_id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "type": {
+          "type": "string",
+          "enum": ["car", "bike", "ev", "accessible"],
+          "maxLength": 16
+        },
+        "x": { "type": "number" },
+        "z": { "type": "number" },
+        "rotation": { "type": "number" },
+        "manual_occupied": { "type": "boolean" },
+        "blocked_reason": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "is_public": { "type": "boolean" },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "zone_id", "label", "type", "x", "z", "rotation", "manual_occupied", "is_public"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Driver registered vehicle.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "type": {
+          "type": "string",
+          "enum": ["hatchback", "sedan", "suv", "motorbike", "ev"],
+          "maxLength": 16
+        },
+        "colour": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "maxLength": 7
+        },
+        "plate_number": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "accessibility_flag": { "type": "boolean" },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "user_id", "nickname", "type", "colour", "plate_number", "accessibility_flag", "created_at", "updated_at"]
+    },
+    "Favourite": {
+      "title": "Favourite",
+      "description": "Driver saved favourite slot or zone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slot_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "zone_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "user_id", "created_at"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Parking bay reservation belonging to a driver (PII-protected).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slot_id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicle_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "start_at": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "end_at": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled", "completed", "no_show"],
+          "maxLength": 16
+        },
+        "reservation_code": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "modified_count": { "type": "number" },
+        "extended_count": { "type": "number" },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "slot_id", "user_id", "start_at", "end_at", "status", "reservation_code", "created_at", "updated_at"]
+    },
+    "SlotOccupancy": {
+      "title": "SlotOccupancy",
+      "description": "Sanitized non-PII occupancy interval mirror for bay availability and conflict checks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slot_id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "start_at": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "end_at": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled", "completed", "no_show"],
+          "maxLength": 16
+        },
+        "entered_at": {
+          "type": "string",
+          "maxLength": 35
+        },
+        "exited_at": {
+          "type": "string",
+          "maxLength": 35
+        },
+        "vehicle_type": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "vehicle_colour": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "slot_id", "start_at", "end_at", "status", "updated_at"]
+    },
+    "Visit": {
+      "title": "Visit",
+      "description": "Manual attendant gate entry and exit record for a reservation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reservation_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slot_id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entered_at": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "exited_at": {
+          "type": "string",
+          "maxLength": 35
+        },
+        "plate_number": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "vehicle_type": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "vehicle_colour": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "recorded_by_entry": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "recorded_by_exit": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "reservation_id", "user_id", "slot_id", "entered_at", "recorded_by_entry", "created_at", "updated_at"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app driver reminder or booking activity notification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["starts_soon", "ends_soon", "no_show", "created", "modified", "extended", "cancelled", "entry", "exit"],
+          "maxLength": 24
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "reservation_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "slot_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "dedupe_key": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "read_at": {
+          "type": "string",
+          "maxLength": 35
+        }
+      },
+      "required": ["id", "user_id", "type", "title", "message", "dedupe_key", "created_at"]
+    },
+    "ReservationAudit": {
+      "title": "ReservationAudit",
+      "description": "Append-only audit trail for reservation and gate actions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reservation_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actor_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actor_role": {
+          "type": "string",
+          "enum": ["driver", "attendant", "system"],
+          "maxLength": 16
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "slot_label": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "reservation_id", "user_id", "actor_id", "actor_role", "action", "created_at"]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Sentinel metadata document tracking one-time campus bay initialization.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "version": { "type": "number" },
+        "seeded_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "seeded_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "version", "seeded_by", "seeded_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin/attendant role allowlist documents."
+    },
+    "/zones/{zoneId}": {
+      "schema": { "$ref": "#/entities/Zone" },
+      "description": "Campus parking zones (non-PII infrastructure)."
+    },
+    "/slots/{slotId}": {
+      "schema": { "$ref": "#/entities/Slot" },
+      "description": "Campus parking bays (non-PII infrastructure)."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Driver registered vehicles."
+    },
+    "/favourites/{favouriteId}": {
+      "schema": { "$ref": "#/entities/Favourite" },
+      "description": "Driver saved favourite slots and zones."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Driver bay reservations (owner and attendants only)."
+    },
+    "/slot_occupancy/{occupancyId}": {
+      "schema": { "$ref": "#/entities/SlotOccupancy" },
+      "description": "Sanitized occupancy intervals synchronized atomically with reservations."
+    },
+    "/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/Visit" },
+      "description": "Manual attendant entry/exit gate records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Driver in-app reminders and booking notifications."
+    },
+    "/reservation_audit/{auditId}": {
+      "schema": { "$ref": "#/entities/ReservationAudit" },
+      "description": "Append-only audit log for reservations and gate visits."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSeed" },
+      "description": "Seed sentinel document."
+    }
+  }
+}

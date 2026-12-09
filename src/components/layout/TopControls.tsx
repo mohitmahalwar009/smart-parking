@@ -184,6 +184,8 @@ export const NotificationBell: React.FC = () => {
 
 export const UserMenu: React.FC = () => {
   const user = useSmartParkStore((s) => s.user);
+  const isFirebaseAdmin = useSmartParkStore((s) => s.isFirebaseAdmin);
+  const switchPortalRole = useSmartParkStore((s) => s.switchPortalRole);
   const logout = useSmartParkStore((s) => s.logout);
   const [open, setOpen] = useState(false);
   const [confirmExitOpen, setConfirmExitOpen] = useState(false);
@@ -307,6 +309,24 @@ export const UserMenu: React.FC = () => {
                 <HelpCircle className="h-4 w-4 text-[var(--sp-text-muted)]" />
                 <span>Help & FAQ</span>
               </Link>
+              {isFirebaseAdmin && (
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={async () => {
+                    setOpen(false);
+                    const nextRole = user.role === 'attendant' ? 'driver' : 'attendant';
+                    await switchPortalRole(nextRole);
+                    navigate(nextRole === 'attendant' ? '/ops' : '/app', { replace: true });
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-semibold text-[#168BFF] hover:bg-[var(--sp-surface-elevated)] text-left"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  <span>
+                    {user.role === 'attendant' ? 'Switch to Driver Portal' : 'Switch to Attendant Console'}
+                  </span>
+                </button>
+              )}
             </div>
 
             <div className="border-t border-[var(--sp-border)] pt-1">

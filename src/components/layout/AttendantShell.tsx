@@ -20,6 +20,11 @@ import { OnboardingTour } from '../onboarding/OnboardingTour';
 
 export const AttendantShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const user = useSmartParkStore((s) => s.user);
+  const authMode = useSmartParkStore((s) => s.authMode);
+  const firestoreSeeded = useSmartParkStore((s) => s.firestoreSeeded);
+  const seedCampusFirestore = useSmartParkStore((s) => s.seedCampusFirestore);
+  const pushToast = useSmartParkStore((s) => s.pushToast);
+  const [seeding, setSeeding] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -154,6 +159,34 @@ export const AttendantShell: React.FC<{ children: React.ReactNode }> = ({ childr
         </aside>
 
         <main id="ops-main" className="flex-1 min-w-0 p-4 sm:p-5 overflow-x-hidden">
+          {authMode === 'firebase' && !firestoreSeeded && (
+            <div className="mb-4 rounded-xl border border-[#0D9488]/40 bg-[#0D9488]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <p className="text-[var(--sp-text)]">
+                <strong>Firebase Connected:</strong> Campus zones &amp; 46 bays are not yet saved in Cloud Firestore.
+              </p>
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={async () => {
+                  setSeeding(true);
+                  try {
+                    await seedCampusFirestore();
+                  } catch (err) {
+                    pushToast({
+                      type: 'error',
+                      title: 'Initialization failed',
+                      description: err instanceof Error ? err.message : 'Unable to seed Firestore.',
+                    });
+                  } finally {
+                    setSeeding(false);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#0D9488] text-white font-semibold hover:bg-[#0F766E] disabled:opacity-60"
+              >
+                {seeding ? 'Initializing...' : 'Initialize Campus Bays in Firestore'}
+              </button>
+            </div>
+          )}
           {children}
         </main>
       </div>

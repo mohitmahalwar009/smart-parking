@@ -1,6 +1,6 @@
-import { Pool } from 'pg';
-import { SlotType } from '../src/shared/parking';
-import { defaultPreferences, hashPassword } from './store';
+import type { Pool } from 'pg';
+import type { SlotType } from '../src/shared/parking.ts';
+import { defaultPreferences, hashPassword } from './store.ts';
 
 export async function seedPostgresIfEmpty(pool: Pool): Promise<void> {
   const { rows } = await pool.query<{ cnt: string }>('SELECT count(*) AS cnt FROM zones');

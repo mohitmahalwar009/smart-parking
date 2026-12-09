@@ -1,20 +1,20 @@
 import crypto from 'node:crypto';
 import {
-  AppNotification,
-  AuditEntry,
-  Favourite,
-  MapSlotSnapshot,
-  Profile,
-  Reservation,
-  ReservationStatus,
-  Slot,
-  SlotType,
-  UserPreferences,
-  UserRole,
-  Vehicle,
-  VehicleType,
-  Visit,
-  Zone,
+  type AppNotification,
+  type AuditEntry,
+  type Favourite,
+  type MapSlotSnapshot,
+  type Profile,
+  type Reservation,
+  type ReservationStatus,
+  type Slot,
+  type SlotType,
+  type UserPreferences,
+  type UserRole,
+  type Vehicle,
+  type VehicleType,
+  type Visit,
+  type Zone,
   canAttendantRecordEntry,
   computeSmartSuggestions,
   deriveReservationStatus,
@@ -22,18 +22,18 @@ import {
   intervalsOverlap,
   isBlockingStatus,
   isVehicleCompatibleWithSlot,
-} from '../src/shared/parking';
-import { getPool, runMigrations, withTransaction } from './db';
-import { resetPostgresDemoData, seedPostgresIfEmpty } from './pgSeed';
+} from '../src/shared/parking.ts';
+import { getPool, runMigrations, withTransaction } from './db.ts';
+import { resetPostgresDemoData, seedPostgresIfEmpty } from './pgSeed.ts';
 import {
-  AuthSessionUser,
-  OpsArrivalItem,
-  OpsBoardPayload,
-  OpsInsideItem,
-  ParkingRepository,
+  type AuthSessionUser,
+  type OpsArrivalItem,
+  type OpsBoardPayload,
+  type OpsInsideItem,
+  type ParkingRepository,
   RepoError,
-} from './repository';
-import { defaultPreferences } from './store';
+} from './repository.ts';
+import { defaultPreferences } from './store.ts';
 
 interface ProfileRow {
   id: string;

@@ -19,9 +19,14 @@ import { DESTINATION_BUILDINGS } from '../../shared/parking';
 
 export const DriverShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const user = useSmartParkStore((s) => s.user);
+  const authMode = useSmartParkStore((s) => s.authMode);
+  const isFirebaseAdmin = useSmartParkStore((s) => s.isFirebaseAdmin);
+  const firestoreSeeded = useSmartParkStore((s) => s.firestoreSeeded);
+  const seedCampusFirestore = useSmartParkStore((s) => s.seedCampusFirestore);
   const mapSlots = useSmartParkStore((s) => s.mapSlots);
   const flyToSlot = useSmartParkStore((s) => s.flyToSlot);
   const pushToast = useSmartParkStore((s) => s.pushToast);
+  const [seeding, setSeeding] = React.useState(false);
   const navigate = useNavigate();
 
   const rippleEnabled = user?.preferences.ripple_cursor ?? true;
@@ -125,6 +130,37 @@ export const DriverShell: React.FC<{ children: React.ReactNode }> = ({ children 
       </header>
 
       <main id="driver-main" className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-6">
+        {authMode === 'firebase' && !firestoreSeeded && (
+          <div className="mb-4 rounded-xl border border-[#168BFF]/40 bg-[#168BFF]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <p className="text-[var(--sp-text)]">
+              <strong>Firebase Connected:</strong> Campus parking bays are not yet initialized in Cloud Firestore.
+              {!isFirebaseAdmin && ' Ask an administrator to initialize campus bays before booking.'}
+            </p>
+            {isFirebaseAdmin && (
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={async () => {
+                  setSeeding(true);
+                  try {
+                    await seedCampusFirestore();
+                  } catch (err) {
+                    pushToast({
+                      type: 'error',
+                      title: 'Initialization failed',
+                      description: err instanceof Error ? err.message : 'Unable to seed Firestore.',
+                    });
+                  } finally {
+                    setSeeding(false);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#168BFF] text-white font-semibold hover:bg-[#0F76E0] disabled:opacity-60"
+              >
+                {seeding ? 'Initializing...' : 'Initialize Campus Bays in Firestore'}
+              </button>
+            )}
+          </div>
+        )}
         {children}
       </main>
 

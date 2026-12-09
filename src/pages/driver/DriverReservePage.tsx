@@ -472,6 +472,7 @@ export const DriverReservePage: React.FC = () => {
                     key={m.slot.id}
                     type="button"
                     onClick={() => {
+                      setErrorMsg(null);
                       setSelectedSlotId(m.slot.id);
                       selectSlot(m.slot.id);
                     }}

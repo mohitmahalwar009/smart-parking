@@ -1,19 +1,19 @@
 import {
-  AppNotification,
-  AuditEntry,
-  Favourite,
-  MapSlotSnapshot,
-  Profile,
-  Reservation,
-  Slot,
-  UserPreferences,
-  UserRole,
-  Vehicle,
-  VehicleType,
-  Visit,
-  Zone,
+  type AppNotification,
+  type AuditEntry,
+  type Favourite,
+  type MapSlotSnapshot,
+  type Profile,
+  type Reservation,
+  type Slot,
+  type UserPreferences,
+  type UserRole,
+  type Vehicle,
+  type VehicleType,
+  type Visit,
+  type Zone,
   computeSmartSuggestions,
-} from '../src/shared/parking';
+} from '../src/shared/parking.ts';
 
 export interface AuthSessionUser extends Profile {
   password_hash: string;

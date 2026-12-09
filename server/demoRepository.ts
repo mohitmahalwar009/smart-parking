@@ -1,18 +1,18 @@
 import crypto from 'node:crypto';
 import {
-  AppNotification,
-  AuditEntry,
-  Favourite,
-  MapSlotSnapshot,
-  Profile,
-  Reservation,
-  ReservationStatus,
-  Slot,
-  UserPreferences,
-  UserRole,
-  Vehicle,
-  VehicleType,
-  Visit,
+  type AppNotification,
+  type AuditEntry,
+  type Favourite,
+  type MapSlotSnapshot,
+  type Profile,
+  type Reservation,
+  type ReservationStatus,
+  type Slot,
+  type UserPreferences,
+  type UserRole,
+  type Vehicle,
+  type VehicleType,
+  type Visit,
   canAttendantRecordEntry,
   computeSmartSuggestions,
   deriveReservationStatus,
@@ -20,16 +20,16 @@ import {
   intervalsOverlap,
   isBlockingStatus,
   isVehicleCompatibleWithSlot,
-} from '../src/shared/parking';
+} from '../src/shared/parking.ts';
 import {
-  AuthSessionUser,
-  OpsArrivalItem,
-  OpsBoardPayload,
-  OpsInsideItem,
-  ParkingRepository,
+  type AuthSessionUser,
+  type OpsArrivalItem,
+  type OpsBoardPayload,
+  type OpsInsideItem,
+  type ParkingRepository,
   RepoError,
-} from './repository';
-import { StoredUser, store } from './store';
+} from './repository.ts';
+import { type StoredUser, store } from './store.ts';
 
 export class DemoRepository implements ParkingRepository {
   public readonly mode = 'demo' as const;
