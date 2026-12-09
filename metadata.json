@@ -1,0 +1,6 @@
+{
+  "name": "SmartPark",
+  "description": "Immersive 3D Smart Parking Management System with Driver Portal and Attendant Console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --sp-bg: #F4F7FB;
+  --sp-surface: #FFFFFF;
+  --sp-surface-elevated: #F8FAFC;
+  --sp-border: #DCE4F0;
+  --sp-text: #0B1930;
+  --sp-text-muted: #4A5B75;
+  --sp-accent: #168BFF;
+  --sp-accent-cyan: #0891B2;
+  --sp-accent-teal: #0D9488;
+  --sp-glow: rgba(22, 139, 255, 0.16);
+  --sp-available: #15803D;
+  --sp-reserved: #B45309;
+  --sp-occupied: #B91C1C;
+}
+
+.dark {
+  --sp-bg: #071426;
+  --sp-surface: #0B1930;
+  --sp-surface-elevated: #102A46;
+  --sp-border: rgba(170, 184, 200, 0.16);
+  --sp-text: #F8FAFC;
+  --sp-text-muted: #AAB8C8;
+  --sp-accent: #168BFF;
+  --sp-accent-cyan: #21D4FD;
+  --sp-accent-teal: #16C7B7;
+  --sp-glow: rgba(33, 212, 253, 0.22);
+  --sp-available: #22C55E;
+  --sp-reserved: #F59E0B;
+  --sp-occupied: #EF4444;
+}
+
+html {
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+  background-color: var(--sp-bg);
+  color: var(--sp-text);
+  scroll-behavior: smooth;
+}
+
+html.text-large {
+  font-size: 17px;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Manrope', system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+.font-mono, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Never hide the native pointer */
+*, *::before, *::after {
+  cursor: inherit;
+}
+html, body {
+  cursor: auto;
+}
+
+/* Smooth transitions for theme changes */
+body, .theme-transition {
+  transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease;
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid var(--sp-accent);
+  outline-offset: 2px;
+}
+
+/* Subtle glass card for driver surfaces (avoid backdrop-blur directly over active 3D if unneeded) */
+.sp-card {
+  background-color: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  border-radius: 1rem;
+}
+
+.sp-surface-subtle {
+  background-color: var(--sp-surface-elevated);
+  border: 1px solid var(--sp-border);
+}
+
+@keyframes sp-bell-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+.animate-bell-wiggle {
+  animation: sp-bell-wiggle 0.65s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

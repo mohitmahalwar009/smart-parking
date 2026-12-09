@@ -1,0 +1,366 @@
+# PROJECT: SMARTPARK, Immersive 3D Smart Parking Management System (v5, Complete Frontend Spec)
+
+## ROLE
+Act as a senior creative developer, WebGL/3D engineer, UI/UX designer, motion designer and full-stack developer. Build SmartPark as an award-style interactive WebGL experience that is ALSO a reliable, working parking management system. Visual ambition must never break functionality.
+If a SmartPark project already exists, upgrade it. Do not restart or remove working features.
+
+## NON-NEGOTIABLE RULES
+1. Every graphic, animation, 3D object and effect must relate to parking, vehicles, mobility, campus or navigation. No unrelated filler.
+2. Everything shown in 3D must come from application data (zones, slots, reservations, visits, vehicles). Never show states that contradict the records.
+3. No false sensor claims: no live sensors, cameras, ANPR, IoT, GPS tracking or automatic gates. Occupancy comes only from reservations, seeded demo data and manual attendant entry/exit. Label simulated features clearly.
+4. The native mouse pointer must NEVER be hidden (no global cursor:none).
+5. Do not copy any other site's code, assets, layout or branding. lusion.co is only a quality and style reference.
+6. Reminders are in-app only. No SMS, email or push claims unless genuinely implemented.
+7. Functionality first: if a visual effect conflicts with a working feature, the feature wins.
+8. Never expose secret keys in frontend code. If authentication is simulated, label it "Demo authentication" everywhere it appears.
+9. Never mark a feature or test complete unless it was actually executed.
+
+## SUPER 300 BRIEF MAPPING (must remain obvious to an examiner)
+- "Parking Overview" -> Driver Home (3D map + stats) and Attendant Live Board. Provide a nav link labelled "Parking Overview" in both apps.
+- "Reserve Slot" -> Driver > Reserve Slot.
+- "My Reservation" -> Driver > My Reservations (Current & Upcoming | History).
+- "Attendant Console" -> Attendant app (/ops), titled "Attendant Console" in the header.
+- Tables required by the brief: zones, slots, reservations, visits (kept exactly; extras are additive).
+- Core outcome: reserve a free slot for a valid interval, then attendant manually records entry and exit. No sensors.
+
+## TECH STACK
+- React + TypeScript + Vite (or Next.js), React Router
+- Three.js + @react-three/fiber + @react-three/drei + @react-three/postprocessing
+- GSAP (+ ScrollTrigger) and/or Framer Motion; Lenis for landing-page smooth scroll
+- Zustand (selected slot, camera mode, filters, time scrubber, theme, session)
+- Tailwind CSS + CSS variables for theming + custom CSS
+- Forms: React Hook Form + Zod validation
+- Charts: lightweight (Recharts or custom SVG)
+- Optional: @react-three/rapier
+- Backend: Supabase/PostgreSQL (Auth + RLS) if available, otherwise a clearly labelled demo data layer with persistence
+- Deploy: Vercel/Netlify
+
+## VISUAL IDENTITY (Lusion-inspired, original to SmartPark)
+Soft cinematic 3D, glossy matte materials, large bold typography, generous whitespace, floating themed 3D objects, smooth easing, scroll-driven storytelling (driver side and landing only).
+- Palette: Midnight Navy #071426, Deep Navy #0B1930, Dark Blue #102A46, Electric Blue #168BFF, Cyan #21D4FD, Teal #16C7B7, White, Soft Grey #AAB8C8
+- Status colours: Available green, Reserved amber, Occupied/Unavailable red (always paired with icon + text)
+- Fonts: Manrope / Plus Jakarta Sans / Inter. Oversized hero headings, tight tracking, small uppercase labels.
+- Lighting: soft HDRI-style environment, contact shadows, bloom on glows, subtle fog, depth of field, vignette. Tasteful.
+- Atmosphere: floating dust in headlight beams, architectural linework, animated route traces along lanes.
+- Role identity: Driver app = electric blue/cyan, cinematic and airy. Attendant app = teal/slate operational accent, compact and high-contrast.
+
+## DESIGN SYSTEM AND SHARED COMPONENTS (build once, reuse)
+Button (primary/secondary/ghost/danger, loading state), IconButton, Input, PasswordInput (show/hide), Select, DatePicker, TimePicker, Toggle, Checkbox, Tabs, Modal/ConfirmDialog, Drawer/BottomSheet, Toast, Tooltip, Badge (status with icon + text), Card (glass), Table (sortable, responsive to cards on mobile), Pagination, Skeleton loaders, EmptyState, ErrorState, Avatar (initials + colour), Breadcrumbs, FormField with inline error, Stepper, Stat card, Chart wrapper, KeyboardShortcut hint.
+Every component supports dark/light tokens, keyboard focus, ARIA, and reduced motion.
+
+## DARK MODE / LIGHT MODE
+- Simple icon toggle in every top bar (and on login/landing): sun icon in dark mode, moon in light mode, animated morph, keyboard accessible, aria-label "Switch to light/dark mode".
+- Default follows prefers-color-scheme; saved in localStorage; no flash of wrong theme on load (inline script before paint).
+- CSS-variable tokens for backgrounds, surfaces, text, borders, glow, status colours. Both modes meet contrast requirements.
+- Dark: night-lit lot, lamp pools, headlight beams, bloom. Light: daylight lot, soft shadows, reduced bloom.
+- 3D scene reacts to theme (sky/HDRI, light intensity, lamps, fog) with a 600ms transition. Theme changes lighting only, never data. Ripple cursor adapts its colours.
+
+## TIME AND DATA CONVENTIONS
+- Store timestamps in UTC (timestamptz). Display in campus timezone (default Asia/Kolkata) from one config constant.
+- One shared utility module for interval overlap, status derivation, formatting and distance. Never duplicate this logic.
+
+## RESERVATION STATUS LIFECYCLE (single source of truth)
+- `upcoming`: confirmed, start_at in the future. Blocks.
+- `active`: start_at passed, not ended or exited. Blocks. (Visit with entered_at and no exited_at = vehicle recorded inside.)
+- `completed`: visit has exited_at, or end_at passed after a recorded entry.
+- `no_show`: grace period after start_at (configurable, default 30 min) or end_at passed with no recorded entry. Does not block.
+- `cancelled`: cancelled by the driver. Does not block.
+Blocking statuses: upcoming, active only. Derived statuses come from one shared function, so map, history, reminders, dashboards and attendant console always agree. Status changes are written to `reservation_audit`.
+
+## SITEMAP (every route must exist and work)
+Public:
+- `/` Landing (cinematic)
+- `/login` Sign in
+- `/register` Driver sign-up
+- `/forgot-password` and `/reset-password` (demo flow, clearly labelled)
+- `/how-it-works` Help and FAQ
+- `/transparency` "What's real vs simulated"
+- `/logout` Signed-out confirmation page
+- `/403`, `/404`, `/offline`, error boundary page
+Driver app `/app`:
+- `/app` Home (Parking Overview) 
+- `/app/reserve` Reserve Slot
+- `/app/reservations` My Reservations (Current & Upcoming | History)
+- `/app/reservations/:id` Reservation detail
+- `/app/vehicles` My Vehicles
+- `/app/favourites`
+- `/app/notifications`
+- `/app/profile`
+- `/app/settings`
+Attendant app `/ops`:
+- `/ops` Live Board (Parking Overview + Attendant Console home)
+- `/ops/arrivals`, `/ops/inside`, `/ops/find`, `/ops/history`, `/ops/reservations`, `/ops/zones`, `/ops/shift`
+- `/ops/profile`
+- `/ops/settings`
+Route guards: unauthenticated -> `/login?next=...` (return to the intended page after login). Driver opening `/ops` -> `/403` ("Attendant access only"). Attendant opening `/app` -> redirect to `/ops`. UI guards are convenience only; every protected operation is also enforced on the backend.
+
+## 1. CINEMATIC LANDING `/` (never blocks access)
+Pinned WebGL canvas, scroll-driven camera:
+1. Dark scene, headlight beams, title mask reveals "SmartPark".
+2. Camera swoops from above the campus into the facility.
+3. Zones light up one at a time with floating labels.
+4. A car drives through the gate and parks; its bay turns green to amber/red.
+5. CTAs: "Get Started" (-> /login) and "Explore Parking" (-> read-only public demo map with generic statuses, no personal data).
+Sections below: Features (reserve, suggest, find my car, history), How it works (3 steps), For Drivers / For Attendants, honesty strip ("No sensors. Availability comes from reservations and attendant records."), footer (Help, Transparency, Demo authentication note).
+Requirements: visible "Skip intro" and keyboard-accessible Enter from second one; intro under ~6s; auto-skip on repeat visits; split-text typography, magnetic buttons, clip-path page transitions; floating themed 3D objects (key fob, parking sign, cone, barrier) reacting gently to the cursor.
+
+## 2. SIGNATURE FEATURE: GOOGLE-EARTH-STYLE 3D PARKING MAP
+Detailed miniature 3D campus parking facility.
+### Environment
+At least 4 zones with varied bay counts, painted bays, lanes with arrows, entry and exit gates with animated barrier arms, pedestrian crossings, signs, zone pylons, lamp posts, trees/planters, kerbs, attendant booth, campus building masses, wet-asphalt reflections.
+### Camera controls
+- Left-drag: orbit around the point under the cursor (damped)
+- Right-drag / Shift+drag / two-finger drag: pan
+- Scroll: smooth zoom TO THE CURSOR, with distance and ground limits
+- Touch: pinch zoom/rotate, one-finger orbit, two-finger pan
+- Tilt top-down to street-level, clamped
+- Double-click bay/zone: eased fly-to. Click zone: focus and dim others. Click empty ground: deselect
+- Keyboard: arrows pan, +/- zoom, Q/E rotate, R reset
+- On-screen: Reset, Top-Down, Isometric, Street-Level, Zoom +/-, rotating compass, mini-map
+- Idle-only subtle parallax
+- Level of detail: simplified far, detailed close (plates, wheels, lights)
+### Bay interaction
+Hover: lift, animated outline, glowing border, floating label (bay, zone, status icon + text). Click: stays highlighted, panel opens with the role-appropriate action.
+
+## 3. 3D CARS (data-driven)
+- Available: empty bay, faint outline.
+- Reserved (not yet entered): translucent ghost car or reserved marker. Never a solid car.
+- Occupied: solid car only when an attendant recorded entry (entered_at set, exited_at null) or the slot is manually marked occupied.
+- Entry: car drives from the entry gate into the bay. Exit: car drives to the exit gate; bay returns to green.
+- At least 4 variants (hatchback, sedan, SUV, motorbike), seeded colours; low-poly Draco GLBs (<300KB) or procedural; instanced meshes for 100+ cars.
+- Reservation's vehicle profile sets the car's type/colour (user-entered; seed values labelled "Demo data").
+- EV bays show a charging-icon marker only; never fake charging data.
+- Details panel (role-filtered, see section 14): bay, zone, status, vehicle, plate, entry time, reservation ID, duration.
+
+## 4. TIME SCRUBBER
+Slider recalculates bay states for any time today with the shared interval logic; map updates; "Now" resets. Label: "Preview based on reservations, not live data."
+
+## 5. SMART SLOT SUGGESTIONS (driver)
+- On Reserve Slot and Driver Home Quick Reserve, after date + start + end (+ optional vehicle).
+- Candidates: only conflict-free slots for [start_at, end_at) compatible with the vehicle type.
+- Transparent deterministic scoring (not AI, never called AI). Visible weights in code and README: vehicle-type match; favourite slot/zone; distance to entry gate or chosen destination building; zone crowding in that interval; snug fit with neighbouring reservations; previously used slot/zone (from history).
+- Top 3 cards: slot, zone, "Why this slot" line, "Preview on map" (fly-to + route trace from gate). Selecting prefills the form; booking still goes through validation.
+- On conflict: nearest free alternative slots and next free window. If nothing free: say so honestly and suggest nearby windows.
+
+## 6. FAVOURITE SLOTS AND ZONES (driver)
+Star toggle on bays, slot panel, zone cards, slot lists (animated, keyboard accessible, aria-pressed). Favourites page and strip with live availability for the chosen time. Star markers on the 3D map visible only to that driver. Feeds suggestions. Stored in `favourites`, private per user. One-click "Reserve your favourite" prefill when free.
+
+## 7. RESERVATION REMINDERS (in-app only)
+Bell with unread badge and ring animation. Generated from reservation data: starts in 30/15 min, ends in 15 min (with Extend if free), expired/no-show notices, confirmations for created/modified/extended/cancelled. Notifications page + dropdown: timestamps, Show on map, mark read, mark all read, filter unread. Settings: lead times (30/15/5), mute. Client scheduler runs while the app is open and on load; dedupe so nothing fires twice; scheduler stops on logout. Persist in `notifications`. Label: "Reminders appear inside SmartPark while you are using it. No SMS or push notifications are sent." Optional toast + sound toggle (off by default).
+
+## 8. EXTEND OR MODIFY RESERVATION (driver)
+Eligible: upcoming or active only.
+- Extend: later end time. Modify: date, start, end, or another slot.
+- Re-run conflict check EXCLUDING the reservation's own id. End > start; no moving into the past; once started, start cannot move earlier (only extend/shorten end). Not allowed on cancelled, completed, no_show, or if visit has exited_at.
+- Backend transactional validation.
+- Before/after comparison, clear conflict message without revealing the other user, nearest alternatives offered.
+- Success: update, audit entry (old/new), refresh map, in-app notification.
+
+## 9. VEHICLE PROFILE (driver)
+"My Vehicles": add/edit/delete up to 3; block deleting one attached to an upcoming/active reservation. Fields: nickname, type (car/hatchback/sedan/SUV/motorbike/EV), colour picker, plate (optional), accessibility flag (optional). Live 3D turntable preview. Selectable on Reserve Slot; filters compatible slots. Map car uses its type/colour after attendant entry. Attendant sees vehicle details only for reservations/visits they handle and can confirm/correct at entry. Label "User-entered details".
+
+## 10. FIND MY CAR (driver and attendant), record-based only
+Driver: button on Home, My Reservations, top bar. Uses active visit, else current/upcoming reservation. Camera flies to slot, car/bay pulses, route trace from entry gate (or chosen campus building). Info card: slot, zone, vehicle, entry time, duration, approximate walking distance, "Last recorded by attendant at HH:MM". Messages: "No parked vehicle recorded." / "Your reserved slot (vehicle not yet recorded as entered)." Note: "Location comes from attendant-recorded entry, not live tracking."
+Attendant: Find Vehicle page and global search (`/`): by plate, reservation ID, slot label, driver name/ID. Results show status, slot, zone; selecting flies to the bay with a route from booth/exit gate; quick actions Record Entry, Record Exit, Show history, Flag overstay. Handles empty/ambiguous results. Enforced server-side for the attendant role.
+
+## 11. RESERVATION HISTORY
+Driver (My Reservations > History): own completed, cancelled, no_show. Row: ID, date, zone, slot, vehicle, start, end, status badge (icon + text), entry/exit times, actual duration, modified/extended flag. Filters: status, date range, zone, vehicle; search by ID/slot; sort; paginate. Expandable timeline from `reservation_audit` + `visits`. "Book again" prefills Reserve Slot (revalidated; suggestions if unavailable). "Show on map". Stats from real records: total reservations, hours parked, most-used zone, favourite time of day, cancellation rate, no-show count, plus 2-3 small charts. CSV export. Empty state with CTA. Mobile: stacked cards.
+Attendant (Visit History): searchable/filterable (date range, zone, slot, status, plate, overstay only), planned vs actual duration, overstay flag, all-status reservation records, CSV export. Attendants see operational history only; drivers never see others' history.
+History is read-only; nothing is deleted.
+
+## 12. AUTHENTICATION PAGES (new, fully specified)
+### 12.1 Login `/login`
+- Split layout: left = a calm looping 3D scene (night lot, slow camera drift, a car pulling into a bay; static image if reduced-motion or low tier); right = form card. Logo, theme toggle, "Back to home" link.
+- Role selector at the top: segmented control "Driver | Attendant". It changes the accent colour, heading ("Welcome back" / "Attendant sign in") and the demo credential chips. It is a UI hint only: the actual role always comes from the account's profile on the backend, and a mismatch shows "This account is not an attendant account."
+- Fields: email, password (show/hide eye icon), "Remember me", "Forgot password?" link, primary "Sign in" button with loading spinner, "Create a driver account" link (drivers only).
+- Demo helper: a labelled panel "Demo authentication: click to fill" with chips for Demo Driver 1, Demo Driver 2, Demo Attendant (shows the demo credentials). Clearly state these are seeded test accounts, not real users. Hide this panel in a real-auth production build via an env flag.
+- Validation with Zod: valid email format, password required; inline errors under fields; aria-live error summary; focus moves to the first error.
+- Error states: wrong credentials ("Incorrect email or password", never reveal which one), account disabled, network failure with Retry, backend unavailable. Rate-limit demo: after 5 failed attempts show a 30-second cooldown message with a countdown.
+- Success: short animated barrier-lift transition (under 800ms, skippable), then redirect: honour `?next=`, else driver -> `/app`, attendant -> `/ops`. Already-signed-in visitors to /login are redirected to their home.
+- Caps Lock warning on the password field. Enter key submits. Autofill and password-manager friendly attributes (autocomplete="username"/"current-password").
+- Footer note: "Demo authentication is used in this project." (or "Secured by Supabase Auth" if genuinely configured).
+### 12.2 Driver register `/register`
+Fields: full name, campus ID (optional), email, phone (optional), password + confirm, accept terms checkbox. Password strength meter and rules (min 8 chars, letter + number). Inline validation, duplicate email error, success -> auto sign-in -> short onboarding tour. No public attendant sign-up: attendant accounts are created by seed/admin only, and the page says so.
+### 12.3 Forgot / reset password (demo, labelled)
+`/forgot-password`: email field, neutral confirmation ("If an account exists, a reset link has been prepared") that never reveals whether the email exists. In demo mode show the reset link on screen labelled "Demo mode: no email is sent". `/reset-password`: new password + confirm, strength meter, token validity check, success message and redirect to login. Do not claim emails are sent unless they genuinely are.
+### 12.4 Session handling
+- Session persisted per "Remember me" (persistent vs session-only). Tokens never in localStorage if avoidable (prefer httpOnly cookies/Supabase session handling); never expose secret keys.
+- Auto-logout after inactivity (default 30 min driver, 15 min attendant, configurable). A "Your session is about to expire" modal with a 60-second countdown and "Stay signed in" button.
+- Multi-tab sync: logging out in one tab logs out the others (BroadcastChannel or storage event).
+- Expired/invalid session -> redirect to `/login?next=...` with a toast "Session expired. Please sign in again."
+
+## 13. LOGOUT FLOW (new)
+- Entry points: user menu (avatar dropdown) "Sign out" in both apps, plus Profile page. Attendant "Sign out" shows a confirm dialog noting the shift summary ("You recorded X entries and Y exits this session").
+- On logout: clear session, auth store, cached private data (reservations, vehicles, favourites, notifications, search results), stop reminder scheduler and timers, cancel pending requests, reset map selection and filters. Keep only theme and non-personal preferences (e.g. quality tier, intro-seen flag).
+- `/logout` page: calm confirmation "You have been signed out" with a short animation (barrier arm lowering over the closed gate), buttons "Sign in again" and "Back to home", and for expired sessions "Your session expired for security". Back button must not reveal private pages (guards re-check the session; no stale cached content shown).
+- Logging out from a shared computer: after "Remember me" is off, closing the browser ends the session.
+
+## 14. TWO SEPARATE ROLE-BASED EXPERIENCES
+Two apps in one codebase sharing the data layer, lifecycle, conflict logic and 3D map component, but with different layouts, navigation, density and map behaviour. They must never look like the same dashboard with tabs hidden. Show a role badge ("Driver"/"Attendant") in each top bar. Do not show driver-only features (favourites, vehicles, suggestions, reserve) to attendants, or attendant-only features to drivers.
+
+### 14.1 DRIVER DASHBOARD ("My Parking") - calm, personal, immersive
+Look: cinematic, spacious, large type, glass cards, immersive 3D hero map, ripple cursor, animated icons. Mobile-first with bottom tab bar.
+Navigation: Home (Parking Overview), Reserve Slot, My Reservations, My Vehicles, Favourites, Notifications, plus avatar menu (Profile, Settings, Help, Sign out).
+Home in priority order:
+1. Greeting + "Next reservation" hero card (slot, zone, date, times, countdown, vehicle; Show on map, Extend, Modify, Cancel).
+2. "Currently parked" card (if a visit is active): slot, zone, entry time, duration, Find my car.
+3. Quick Reserve (vehicle + date + time -> top 3 suggestions).
+4. Large 3D map: free bays highlighted; ghost car only for the driver's own reservations; favourite stars only for this driver; other drivers' bays show only generic Free / Reserved / Occupied.
+5. Stat row (total, available, reserved, manually occupied, zones), time scrubber, search + filters (zone, status, slot type, favourites only), legend.
+6. Favourites strip with availability. 7. Recent reminders. 8. Small personal stats from History.
+Driver privacy: never sees other users' names, plates, vehicles, reservation IDs or history.
+Reserve Slot stepper: vehicle, zone, date, start, end, smart suggestions, slot (list or mini 3D map), review, confirm. Validation: end > start, not in the past, slot exists and matches vehicle, no conflict, meaningful errors. Success: toast, reservation ID, ghost car, availability update, appears in My Reservations, confirmation notification.
+Reservation detail `/app/reservations/:id`: full info, timeline, QR-style reservation code (just a lookup code for the attendant, not automatic detection), actions.
+
+### 14.2 ATTENDANT DASHBOARD ("Attendant Console") - fast, dense, task-focused
+Look: distinct operational design. Left sidebar, compact layout, high-contrast status colours, large touch-friendly buttons, tables and queues first, 3D map as a working tool. No cinematic intro, no floating decorative objects, no scroll storytelling. Ripple cursor OFF by default (optional in Settings). Reduced-motion style, transitions under 150ms. Teal/slate accent. Same dark/light toggle.
+Sidebar: Live Board, Arrivals, Inside Now, Find Vehicle, Visit History, Reservations, Zones & Slots, Shift Summary; avatar menu (Profile, Settings, Help, Sign out).
+Live Board:
+1. KPI strip: free slots, expected arrivals next 60 min, vehicles recorded inside, overstays, no-shows pending, active zones.
+2. Left: Arrivals queue (reservations starting soon or started without entry) with one-click "Record Entry" (optional plate, vehicle confirm).
+3. Centre: 3D map in Operations mode: top-down/isometric default, zone labels always visible, solid cars for inside vehicles, overstay cars with pulsing red ring, amber marker for arriving-soon bays, bay click -> side drawer (reservation, vehicle, times, actions). Toggle Map | Split | Table.
+4. Right: Inside Now list with duration, planned end, overstay badge, one-click "Record Exit" (confirm dialog); below it a shift activity feed.
+5. Global search (`/`): plate, reservation ID, slot, driver name/ID.
+Other pages: Arrivals (filters by zone/time/status), Inside Now (sortable), Find Vehicle, Visit History (CSV), Reservations (all statuses, read-only), Zones & Slots (occupancy + slot table), Shift Summary (entries, exits, overstays, no-shows from records).
+Manual Entry: select valid reservation, timestamp saved, optional plate, car drives in. Manual Exit: select active visit, timestamp saved, visit closed, car drives out.
+Mandatory banner on every attendant page: "Entry and exit are recorded manually by attendants. SmartPark does not use sensors or cameras."
+Safety: prevent duplicate active visits; confirm before Record Exit; every action writes an audit entry with attendant id and timestamp; disable Record Entry for cancelled/no_show/completed reservations or outside the configurable entry window. Keyboard-first: `/` search, arrows in lists, Enter acts, Esc closes drawers.
+Mobile: Live Board stacks into tabs (Arrivals | Inside | Map | Search), large touch targets.
+
+### 14.3 Shared parts
+- 3D map component with `mode="driver" | "operations"` controlling default camera, labels, overlays (ghost cars, stars, route traces, overstay rings) and exposed data fields.
+- Map data for driver mode is sanitised on the server so a driver's browser never receives other users' plates or identities.
+- Separate layout components and navigation per role; shared tokens.
+
+## 15. PROFILE PAGES (new)
+### 15.1 Driver Profile `/app/profile`
+Header card: avatar (initials on a colour; optional upload with crop and size limit, stored per user), name, role badge, email, member since.
+Sections (tabs or accordion):
+- Personal details: full name, campus ID, department/programme (optional), phone (optional), email (change requires re-entering password in demo flow). Inline validation, Save with success toast, unsaved-changes warning.
+- Security: change password (current, new, confirm, strength meter), "Sign out of all devices" (demo-labelled if simulated), last sign-in time.
+- Parking preferences: default vehicle, default destination building (used for distance and route), preferred zone, preferred reservation duration.
+- Notification preferences: reminder lead times, mute, in-app toast and sound toggles (note: in-app only).
+- Appearance and accessibility: theme (system/light/dark), quality tier, reduce motion override, language (English/Hindi if implemented), text size.
+- My data: summary of stored data (vehicles, favourites, reservation count), "Export my data" (JSON/CSV), "Delete account" with typed-confirmation modal that explains reservations are anonymised/removed (demo behaviour clearly described).
+- Activity: recent sign-ins and recent reservation actions from the audit log (own records only).
+### 15.2 Attendant Profile `/ops/profile`
+Header: avatar, name, staff ID, role badge, assigned lot/zones, current shift (start time). Sections: personal details (name, phone), security (change password), operational preferences (default landing view, default map view Map/Split/Table, entry-window setting display, sound on arrival alerts toggle, compact density toggle), session summary (entries/exits recorded this session), recent actions from the audit log (own actions only). No account deletion for attendants (managed by admin). Staff ID and role are read-only.
+### 15.3 Settings `/app/settings` and `/ops/settings`
+Quick-access preferences (theme, quality, cursor effect on/off for driver; ripple cursor toggle for attendant, density, shortcuts cheat-sheet). Settings must persist per user and apply instantly.
+### 15.4 User menu (both apps)
+Avatar dropdown: name + email + role badge, Profile, Settings, Help, theme toggle, Sign out. Fully keyboard accessible (arrow keys, Esc), focus trapped and restored.
+
+## 16. SUPPORT, SYSTEM AND TRANSPARENCY PAGES (new)
+- `/how-it-works` Help/FAQ: 3-step guide per role, FAQ accordion (how conflicts work, how entry/exit is recorded, why availability might differ from reality, how reminders work, how to cancel/extend), keyboard shortcuts list, contact/support placeholder labelled as demo.
+- `/transparency` "What's real vs simulated": table of features marked Real / Simulated / Not implemented (e.g. reservations: real records; occupancy: manual attendant entry; sensors/cameras/ANPR/GPS: not used; authentication: demo or Supabase; AI assistant: real API or mock; reminders: in-app only; vehicle details: user-entered). Include the no-sensors statement and the AI real-vs-mock statement.
+- `/403` ("Attendant access only" / "You do not have access"), `/404` (themed illustration: an empty bay, "This spot does not exist", buttons Home / Back), `/offline` (network lost, retry), global error boundary page (friendly message, Reload, Report issue placeholder; no stack traces shown).
+- Optional in-app "Test results" page in Settings or Help listing the executed tests with PASSED/FAILED/NOT RUN (useful for viva and deliverables).
+- Footer on public pages: Help, Transparency, Demo notice.
+
+## 17. ONBOARDING AND FEEDBACK (new)
+- First-time driver tour (after register or first login): 5 short steps with tooltips and a camera walk-through (map, reserve, favourites, reminders, find my car). Skippable, replayable from Help, remembered per user. Attendant gets a short checklist tour (arrivals, inside now, search).
+- Empty states for every list (no reservations, no vehicles, no favourites, no notifications, no results) with an illustration and a clear call to action.
+- Loading: skeletons for cards/tables, map loading screen with progress, button spinners. Error states with Retry on every data fetch.
+- Toasts (success/error/info), confirm dialogs for destructive actions (cancel reservation, delete vehicle, record exit, delete account, sign out for attendants).
+- Form UX: inline validation, disabled-while-submitting, preserve entered data on error, accessible error summaries.
+
+## 18. WATER-RIPPLE CURSOR
+Native pointer preserved. Desktop/fine pointers only; disabled on touch and prefers-reduced-motion; OFF by default in the attendant app. Layers: glowing droplet dot, thin ring, soft translucent ripple; requestAnimationFrame, CSS transforms/opacity, pointer-events:none, capped nodes or one tiny canvas. Movement: 2-3 concentric rings, throttled, none when stationary. Click: impact ripple, few droplets, brief glow. States: buttons stronger glow; icons halo; bays focused ripple; map drag grabbing ring; text inputs and password fields smaller ring. Adapts to theme; cleans up listeners; never blocks clicks. Optional subtle ripple displacement on the 3D asphalt.
+
+## 19. ANIMATED ICONS AND MICRO-INTERACTIONS
+Distinct per purpose: navigation (scale, glow, stroke draw, nudge); metric cards (lift, pulse, count-up); zone icons (ring + label); vehicle icons (restrained roll/float); reservation icons (soft pulse); history icon (clock-hand sweep); notification bell (ring wiggle); favourite star (pop + sparkle); theme toggle (sun/moon morph); find-my-car (pin drop + ping); password eye (smooth swap); avatar menu (soft scale); buttons (lift, brighter border, press-scale, magnetic on primary CTAs). Keyboard-focus equivalents for every hover effect. Decorative icons must not look clickable. Attendant app uses minimal, fast variants.
+
+## 20. DATA MODEL (required fields kept; extras additive)
+zones(id, label)
+slots(id, zone_id, label, type)
+reservations(id, slot_id, user_id, start_at, end_at, status) + optional vehicle_id, created_at, updated_at
+visits(reservation_id, entered_at, exited_at) + optional plate_number, vehicle_type, recorded_by
+Additions:
+- profiles(id, role, display_name, email, phone, campus_id, staff_id, avatar_url, department, preferences jsonb, created_at, last_sign_in_at)
+- vehicles(id, user_id, nickname, type, colour, plate_number, accessibility_flag)
+- favourites(id, user_id, slot_id nullable, zone_id nullable): exactly one set; unique per user
+- notifications(id, user_id, type, message, reservation_id, created_at, read_at)
+- reservation_audit(id, reservation_id, actor_id, action, old_values, new_values, created_at)
+- user_settings or profiles.preferences for lead times, theme, density, cursor toggle
+Slot coordinates (x, z) stored or derived for distance and route calculations.
+Constraints/indexes: PKs, FKs, check end_at > start_at, partial unique index on visits for one active visit per reservation, exclusion constraint on (slot_id, tstzrange(start_at, end_at, '[)')) for blocking statuses, indexes on user_id, slot_id, start_at, status.
+Seed: at least 4 zones, 40+ slots across car/bike/EV/accessible, demo accounts (2 drivers + 1 attendant, labelled "Demo authentication"), profiles, vehicles, favourites, reservations in every status (past completed, cancelled, no_show so History is populated), one or two active visits so cars appear immediately. Provide a "Reset demo data" command/button.
+
+## 21. RESERVATION LOGIC
+Half-open interval [start_at, end_at). Conflict when existing.start_at < requested.end_at AND existing.end_at > requested.start_at.
+- 10:00-12:00 vs 11:00-13:00: reject
+- 10:00-12:00 vs 12:00-14:00: allow
+Cancelled and no_show do not block. End > start. Extend/modify exclude the reservation's own id. Server/database-side transactional check. Reservations and visits stay separate tables.
+
+## 22. ROLES AND SECURITY
+Driver and Attendant. Attendant-only actions (record entry/exit, global search, full visit history, all-user reservation list) enforced on the backend via RLS/policies/server checks. Drivers read/write only their own reservations, vehicles, favourites, notifications, profile and history. Role is read from the backend profile, never from a client-editable field. Input sanitisation, no secrets in frontend, CSRF-safe session handling, generic auth error messages. Route guards plus backend policies for /app vs /ops; test both.
+
+## 23. AI PARKING ASSISTANT (optional, honest)
+Floating chat button on the driver app (attendant app: optional, operational questions only). Real Gemini API ONLY through a server-side function with the key in env variables; otherwise labelled "Mock assistant (not AI)". Answers use application data and never invent availability. Can say "Zone B has 6 free slots", fly the camera to a zone, or call the suggestion logic. Bookings always need confirmation and validation. States which mode it is in on the panel header.
+
+## 24. PERFORMANCE AND FALLBACKS
+60fps desktop target, 30+ mid mobile. Instancing, contact shadows, DPR cap 2, lazy GLBs, code splitting per route (attendant app does not load the cinematic assets), Suspense loaders, on-demand rendering when idle, pause when the tab is hidden. Quality tiers High/Medium/Low (auto + manual). WebGL-unavailable fallback: 2D map/list view supporting every feature. Animation never blocks forms or navigation.
+
+## 25. RESPONSIVE AND ACCESSIBLE
+Driver: mobile-first, bottom tab bar, bottom-sheet panels, touch map, no custom cursor, History/tables as stacked cards. Attendant: tablet and desktop first, large touch targets, tabbed Live Board on mobile. Login/register/profile forms work on all widths. Keyboard navigation everywhere (a focusable slot list mirrors the 3D map), visible focus rings, ARIA labels and live regions for errors/toasts, screen-reader availability summary, contrast in both themes, status never by colour alone, reduced-motion honoured, skip-to-content link, focus management in modals/drawers/menus.
+
+## 26. TESTING (report only what was actually run; PASSED / FAILED / NOT RUN)
+1 Overview loads with correct counts.
+2 Zones/slots render and match the database.
+3 Reserve a free slot for a valid interval.
+4 Overlapping reservation rejected.
+5 Back-to-back reservation allowed.
+6 Driver sees only own reservations.
+7 Cancel an eligible reservation; map updates; it no longer blocks the slot.
+8 Attendant records entry; car appears in the bay.
+9 Attendant records exit; car leaves; bay frees; reservation becomes completed.
+10 Driver cannot perform attendant operations (verified against the backend).
+11 3D map matches slot data (colours, cars, ghosts).
+12 Hover, click, zoom-to-cursor, orbit, pan, fly-to work.
+13 Native pointer never disappears; ripple smooth; off on touch/reduced-motion.
+14 Dark/light toggle switches UI and 3D, persists, no data change.
+15 Suggestions return only conflict-free, compatible slots; explanation matches data.
+16 Favourites persist, are private, influence suggestions.
+17 Reminders fire at the lead time, no duplicates, badge updates.
+18 Extend works when free, rejected on conflict, no self-conflict.
+19 Modify re-validates and writes an audit entry.
+20 Vehicle add/edit/delete; map car matches after entry; deleting a vehicle in use is blocked.
+21 Driver Find my car correct slot + route; correct no-record message.
+22 Attendant search finds the right car; driver cannot use it.
+23 History shows only own records; filters, stats, CSV and Book again correct.
+24 Attendant visit history shows correct planned vs actual and overstay.
+25 Keyboard and touch work on all features.
+26 Driver and attendant dashboards differ in layout, navigation and content.
+27 Driver cannot open /ops; attendant redirected from /app; backend rejects attendant calls made with a driver token.
+28 Driver map data contains no other users' plates/names/reservation IDs (inspect network responses).
+29 Attendant Live Board: queue, inside list, KPIs, search work; entry/exit update map and lists immediately.
+30 Attendant app has no cinematic intro and no ripple cursor by default, and loads fast.
+31 Login: valid driver and attendant sign-in; wrong credentials show a generic error; validation messages; show/hide password; cooldown after repeated failures; `next` redirect works; role mismatch handled.
+32 Register: validation, duplicate email error, password strength, auto sign-in, onboarding tour; no public attendant sign-up.
+33 Forgot/reset password demo flow works and is labelled; no claim that email was sent.
+34 Profile: driver and attendant edits save, persist after reload, validation works; change password works; read-only fields cannot be edited; delete account (driver) requires typed confirmation.
+35 Logout: clears session and cached private data, stops reminder scheduler, shows /logout page, Back button does not reveal private pages, other tabs sign out too.
+36 Session timeout warning appears and "Stay signed in" extends the session; expired session redirects to login with the correct message.
+37 403, 404, offline and error pages render and offer a way back.
+38 Settings and preferences apply instantly and persist per user.
+39 Transparency and Help pages are accurate against the actual implementation.
+
+## 27. DELIVERABLES
+Deployed URL, Parking Overview + Attendant Console screenshots (also login, driver profile, logout page if useful), short demo video (login as driver, reserve a free slot, login as attendant, record entry so a car appears, find my car, logout), setup + seed instructions (including demo credentials), README (zones storage, permissions, conflict logic, status lifecycle, suggestion scoring weights, reminder scope, history behaviour, auth mode (demo vs real), mock-vs-real AI statement, no-sensors/no-tracking statement), test results, concise implementation report (done / incomplete / how to run). Viva readiness: how visuals stay consistent with the database, how conflicts are prevented (including extend/modify), why find-my-car is record-based, how history is derived, how roles are enforced on the backend, and how driver map data is sanitised.
+
+## BUILD ORDER (work in stages, verify each before the next)
+1 Data model, seed data, status lifecycle, conflict logic, roles and RLS
+2 Design system + auth pages (login, register, forgot/reset), session handling, route guards, logout flow
+3a Driver pages (Home without 3D, Reserve, My Reservations, Vehicles, Favourites, Notifications, Profile, Settings)
+3b Attendant pages (Live Board without 3D, Arrivals, Inside Now, Find, History, Reservations, Zones, Shift, Profile, Settings)
+3c Support pages (Help, Transparency, 403, 404, offline, error boundary)
+4 3D map, camera controls, bay interaction (driver and operations modes)
+5 Data-driven cars and animations
+6 Smart suggestions, favourites, extend/modify, history, reminders
+7 Find my car (driver + attendant)
+8 Theme system across UI and 3D
+9 Cinematic landing, login 3D scene, water cursor, icon animations, onboarding tour
+10 Performance, accessibility, testing, deployment, README
+
+## FINAL CHECK
+Open every route in the sitemap, click every button, submit every form (valid and invalid), test both roles at desktop and mobile widths in both themes. Fix broken features and visual inconsistencies. Do not mark anything complete that was not executed. End with the implementation report.

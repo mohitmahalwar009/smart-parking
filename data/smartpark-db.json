@@ -1,0 +1,951 @@
+{
+  "zones": [
+    {
+      "id": "Z-A",
+      "code": "Zone A",
+      "label": "Zone A · Main Gate North",
+      "description": "Closest bays to Main Gate & Academic Block North with EV & accessible access.",
+      "x": -10.5,
+      "z": -11,
+      "width": 17.5,
+      "depth": 13.5,
+      "accentHex": "#168BFF"
+    },
+    {
+      "id": "Z-B",
+      "code": "Zone B",
+      "label": "Zone B · Innovation East",
+      "description": "High-capacity car & EV fast-bay deck adjacent to Innovation & Tech Center.",
+      "x": 10.5,
+      "z": -11,
+      "width": 17.5,
+      "depth": 13.5,
+      "accentHex": "#21D4FD"
+    },
+    {
+      "id": "Z-C",
+      "code": "Zone C",
+      "label": "Zone C · Library South",
+      "description": "Shaded campus bays serving the Central Library & Student Hub.",
+      "x": -10.5,
+      "z": 11,
+      "width": 17.5,
+      "depth": 13.5,
+      "accentHex": "#16C7B7"
+    },
+    {
+      "id": "Z-D",
+      "code": "Zone D",
+      "label": "Zone D · Two-Wheeler & EV Hub",
+      "description": "Dedicated motorbike bays and south-east EV charging bays.",
+      "x": 9.1,
+      "z": 11,
+      "width": 15,
+      "depth": 13.5,
+      "accentHex": "#38BDF8"
+    }
+  ],
+  "slots": [
+    {
+      "id": "S-A01",
+      "zone_id": "Z-A",
+      "label": "A01",
+      "type": "ev",
+      "x": -17.5,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A02",
+      "zone_id": "Z-A",
+      "label": "A02",
+      "type": "ev",
+      "x": -14.7,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A03",
+      "zone_id": "Z-A",
+      "label": "A03",
+      "type": "accessible",
+      "x": -11.9,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A04",
+      "zone_id": "Z-A",
+      "label": "A04",
+      "type": "car",
+      "x": -9.1,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A05",
+      "zone_id": "Z-A",
+      "label": "A05",
+      "type": "car",
+      "x": -6.3,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A06",
+      "zone_id": "Z-A",
+      "label": "A06",
+      "type": "car",
+      "x": -3.5,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-A07",
+      "zone_id": "Z-A",
+      "label": "A07",
+      "type": "car",
+      "x": -17.5,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-A08",
+      "zone_id": "Z-A",
+      "label": "A08",
+      "type": "car",
+      "x": -14.7,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-A09",
+      "zone_id": "Z-A",
+      "label": "A09",
+      "type": "car",
+      "x": -11.9,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-A10",
+      "zone_id": "Z-A",
+      "label": "A10",
+      "type": "car",
+      "x": -9.1,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-A11",
+      "zone_id": "Z-A",
+      "label": "A11",
+      "type": "car",
+      "x": -6.3,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-A12",
+      "zone_id": "Z-A",
+      "label": "A12",
+      "type": "car",
+      "x": -3.5,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B01",
+      "zone_id": "Z-B",
+      "label": "B01",
+      "type": "ev",
+      "x": 3.5,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B02",
+      "zone_id": "Z-B",
+      "label": "B02",
+      "type": "ev",
+      "x": 6.3,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B03",
+      "zone_id": "Z-B",
+      "label": "B03",
+      "type": "ev",
+      "x": 9.1,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B04",
+      "zone_id": "Z-B",
+      "label": "B04",
+      "type": "ev",
+      "x": 11.9,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B05",
+      "zone_id": "Z-B",
+      "label": "B05",
+      "type": "car",
+      "x": 14.7,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B06",
+      "zone_id": "Z-B",
+      "label": "B06",
+      "type": "car",
+      "x": 17.5,
+      "z": -15.6,
+      "rotation": 0
+    },
+    {
+      "id": "S-B07",
+      "zone_id": "Z-B",
+      "label": "B07",
+      "type": "car",
+      "x": 3.5,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B08",
+      "zone_id": "Z-B",
+      "label": "B08",
+      "type": "car",
+      "x": 6.3,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B09",
+      "zone_id": "Z-B",
+      "label": "B09",
+      "type": "car",
+      "x": 9.1,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B10",
+      "zone_id": "Z-B",
+      "label": "B10",
+      "type": "car",
+      "x": 11.9,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B11",
+      "zone_id": "Z-B",
+      "label": "B11",
+      "type": "car",
+      "x": 14.7,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-B12",
+      "zone_id": "Z-B",
+      "label": "B12",
+      "type": "car",
+      "x": 17.5,
+      "z": -6.4,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C01",
+      "zone_id": "Z-C",
+      "label": "C01",
+      "type": "accessible",
+      "x": -17.5,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C02",
+      "zone_id": "Z-C",
+      "label": "C02",
+      "type": "car",
+      "x": -14.7,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C03",
+      "zone_id": "Z-C",
+      "label": "C03",
+      "type": "car",
+      "x": -11.9,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C04",
+      "zone_id": "Z-C",
+      "label": "C04",
+      "type": "car",
+      "x": -9.1,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C05",
+      "zone_id": "Z-C",
+      "label": "C05",
+      "type": "car",
+      "x": -6.3,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C06",
+      "zone_id": "Z-C",
+      "label": "C06",
+      "type": "car",
+      "x": -3.5,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-C07",
+      "zone_id": "Z-C",
+      "label": "C07",
+      "type": "car",
+      "x": -17.5,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C08",
+      "zone_id": "Z-C",
+      "label": "C08",
+      "type": "car",
+      "x": -14.7,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C09",
+      "zone_id": "Z-C",
+      "label": "C09",
+      "type": "car",
+      "x": -11.9,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C10",
+      "zone_id": "Z-C",
+      "label": "C10",
+      "type": "car",
+      "x": -9.1,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C11",
+      "zone_id": "Z-C",
+      "label": "C11",
+      "type": "ev",
+      "x": -6.3,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-C12",
+      "zone_id": "Z-C",
+      "label": "C12",
+      "type": "ev",
+      "x": -3.5,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-D01",
+      "zone_id": "Z-D",
+      "label": "D01",
+      "type": "bike",
+      "x": 3.5,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-D02",
+      "zone_id": "Z-D",
+      "label": "D02",
+      "type": "bike",
+      "x": 6.3,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-D03",
+      "zone_id": "Z-D",
+      "label": "D03",
+      "type": "bike",
+      "x": 9.1,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-D04",
+      "zone_id": "Z-D",
+      "label": "D04",
+      "type": "bike",
+      "x": 11.9,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-D05",
+      "zone_id": "Z-D",
+      "label": "D05",
+      "type": "bike",
+      "x": 14.7,
+      "z": 6.4,
+      "rotation": 0
+    },
+    {
+      "id": "S-D06",
+      "zone_id": "Z-D",
+      "label": "D06",
+      "type": "bike",
+      "x": 3.5,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-D07",
+      "zone_id": "Z-D",
+      "label": "D07",
+      "type": "bike",
+      "x": 6.3,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-D08",
+      "zone_id": "Z-D",
+      "label": "D08",
+      "type": "bike",
+      "x": 9.1,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-D09",
+      "zone_id": "Z-D",
+      "label": "D09",
+      "type": "ev",
+      "x": 11.9,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    },
+    {
+      "id": "S-D10",
+      "zone_id": "Z-D",
+      "label": "D10",
+      "type": "ev",
+      "x": 14.7,
+      "z": 15.6,
+      "rotation": 3.141592653589793
+    }
+  ],
+  "users": [
+    {
+      "id": "usr-driver-1",
+      "role": "driver",
+      "display_name": "Aarav Sharma",
+      "email": "driver1@smartpark.demo",
+      "phone": "+91 98110 42108",
+      "campus_id": "SP-CS-2026-041",
+      "staff_id": "",
+      "assigned_lot": "",
+      "department": "Computer Science & Engineering",
+      "avatar_url": null,
+      "avatar_colour": "#168BFF",
+      "preferences": {
+        "theme": "system",
+        "quality": "high",
+        "reduce_motion_override": false,
+        "ripple_cursor": true,
+        "sound_alerts": false,
+        "toast_alerts": true,
+        "reminder_lead_minutes": [
+          30,
+          15,
+          5
+        ],
+        "mute_reminders": false,
+        "default_vehicle_id": "veh-1",
+        "default_destination_id": "academic_block",
+        "preferred_zone_id": "Z-A",
+        "preferred_duration_minutes": 120,
+        "compact_density": false,
+        "default_ops_view": "split",
+        "text_scale": "normal",
+        "onboarding_completed": false
+      },
+      "created_at": "2026-10-25T07:38:43.689Z",
+      "last_sign_in_at": "2026-12-09T05:38:43.689Z",
+      "password_hash": "e4372b9deb6cb091a3a7da4c7f88d359:fe2f5867d0cd47b1db5ae2f00b33fdf3f43b133fd0b85c3f24c0df9fc9845e04b4b9c27f71d4fac121b36f87f572b9c15e597616002c19a8a69cfd551c4451f9"
+    },
+    {
+      "id": "usr-driver-2",
+      "role": "driver",
+      "display_name": "Meera Nair",
+      "email": "driver2@smartpark.demo",
+      "phone": "+91 98220 77514",
+      "campus_id": "SP-EC-2026-088",
+      "staff_id": "",
+      "assigned_lot": "",
+      "department": "Electronics & Mobility Lab",
+      "avatar_url": null,
+      "avatar_colour": "#16C7B7",
+      "preferences": {
+        "theme": "system",
+        "quality": "high",
+        "reduce_motion_override": false,
+        "ripple_cursor": true,
+        "sound_alerts": false,
+        "toast_alerts": true,
+        "reminder_lead_minutes": [
+          30,
+          15,
+          5
+        ],
+        "mute_reminders": false,
+        "default_vehicle_id": "veh-4",
+        "default_destination_id": "innovation_lab",
+        "preferred_zone_id": "Z-B",
+        "preferred_duration_minutes": 120,
+        "compact_density": false,
+        "default_ops_view": "split",
+        "text_scale": "normal",
+        "onboarding_completed": false
+      },
+      "created_at": "2026-11-01T07:38:43.689Z",
+      "last_sign_in_at": "2026-12-09T03:38:43.689Z",
+      "password_hash": "e4372b9deb6cb091a3a7da4c7f88d359:fe2f5867d0cd47b1db5ae2f00b33fdf3f43b133fd0b85c3f24c0df9fc9845e04b4b9c27f71d4fac121b36f87f572b9c15e597616002c19a8a69cfd551c4451f9"
+    },
+    {
+      "id": "usr-attendant-1",
+      "role": "attendant",
+      "display_name": "Vikram Patel",
+      "email": "attendant@smartpark.demo",
+      "phone": "+91 98450 11902",
+      "campus_id": "",
+      "staff_id": "ATT-09",
+      "assigned_lot": "Main Campus North & Central",
+      "department": "Campus Parking Operations",
+      "avatar_url": null,
+      "avatar_colour": "#0D9488",
+      "preferences": {
+        "theme": "system",
+        "quality": "high",
+        "reduce_motion_override": false,
+        "ripple_cursor": false,
+        "sound_alerts": false,
+        "toast_alerts": true,
+        "reminder_lead_minutes": [
+          30,
+          15,
+          5
+        ],
+        "mute_reminders": false,
+        "default_vehicle_id": null,
+        "default_destination_id": "academic_block",
+        "preferred_zone_id": "Z-A",
+        "preferred_duration_minutes": 120,
+        "compact_density": true,
+        "default_ops_view": "split",
+        "text_scale": "normal",
+        "onboarding_completed": false
+      },
+      "created_at": "2026-08-11T07:38:43.689Z",
+      "last_sign_in_at": "2026-12-09T07:03:43.689Z",
+      "password_hash": "d6a867dc079ddfad714733dbd7761f19:adb2126efe3adaf86b478ad9b434239b1c845e359445409b26047470e5c3055ddb746f25fa73865a3fa16ffac40adda3ca6ebb19f33d72e484ad8304859a1093"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "veh-1",
+      "user_id": "usr-driver-1",
+      "nickname": "Blue EV Hatch (Demo)",
+      "type": "ev",
+      "colour": "#1E88E5",
+      "plate_number": "DL-01-EV-4821",
+      "accessibility_flag": false,
+      "created_at": "2026-10-30T07:38:43.689Z"
+    },
+    {
+      "id": "veh-2",
+      "user_id": "usr-driver-1",
+      "nickname": "Silver City Sedan (Demo)",
+      "type": "sedan",
+      "colour": "#CBD5E1",
+      "plate_number": "DL-03-CA-9034",
+      "accessibility_flag": false,
+      "created_at": "2026-11-09T07:38:43.689Z"
+    },
+    {
+      "id": "veh-3",
+      "user_id": "usr-driver-1",
+      "nickname": "Campus Commuter Bike (Demo)",
+      "type": "motorbike",
+      "colour": "#F59E0B",
+      "plate_number": "DL-09-MK-2177",
+      "accessibility_flag": false,
+      "created_at": "2026-11-19T07:38:43.689Z"
+    },
+    {
+      "id": "veh-4",
+      "user_id": "usr-driver-2",
+      "nickname": "Emerald SUV (Demo)",
+      "type": "suv",
+      "colour": "#10B981",
+      "plate_number": "UP-16-BZ-7712",
+      "accessibility_flag": false,
+      "created_at": "2026-11-04T07:38:43.689Z"
+    },
+    {
+      "id": "veh-5",
+      "user_id": "usr-driver-2",
+      "nickname": "Crimson Hatchback (Demo)",
+      "type": "hatchback",
+      "colour": "#EF4444",
+      "plate_number": "UP-16-AZ-3190",
+      "accessibility_flag": true,
+      "created_at": "2026-11-24T07:38:43.689Z"
+    }
+  ],
+  "favourites": [
+    {
+      "id": "fav-1",
+      "user_id": "usr-driver-1",
+      "slot_id": "S-A02",
+      "zone_id": null,
+      "created_at": "2026-11-19T07:38:43.689Z"
+    },
+    {
+      "id": "fav-2",
+      "user_id": "usr-driver-1",
+      "slot_id": "S-C05",
+      "zone_id": null,
+      "created_at": "2026-11-25T07:38:43.689Z"
+    },
+    {
+      "id": "fav-3",
+      "user_id": "usr-driver-1",
+      "slot_id": null,
+      "zone_id": "Z-A",
+      "created_at": "2026-11-14T07:38:43.689Z"
+    },
+    {
+      "id": "fav-4",
+      "user_id": "usr-driver-2",
+      "slot_id": "S-B07",
+      "zone_id": null,
+      "created_at": "2026-11-27T07:38:43.689Z"
+    }
+  ],
+  "reservations": [
+    {
+      "id": "RES-1041",
+      "slot_id": "S-A02",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-1",
+      "start_at": "2026-12-09T06:48:43.689Z",
+      "end_at": "2026-12-09T08:48:43.689Z",
+      "status": "active",
+      "created_at": "2026-12-09T04:38:43.689Z",
+      "updated_at": "2026-12-09T06:53:43.689Z"
+    },
+    {
+      "id": "RES-1042",
+      "slot_id": "S-B08",
+      "user_id": "usr-driver-2",
+      "vehicle_id": "veh-4",
+      "start_at": "2026-12-09T05:18:43.689Z",
+      "end_at": "2026-12-09T07:16:43.689Z",
+      "status": "active",
+      "created_at": "2026-12-09T03:38:43.689Z",
+      "updated_at": "2026-12-09T05:20:43.689Z"
+    },
+    {
+      "id": "RES-1043",
+      "slot_id": "S-C05",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-2",
+      "start_at": "2026-12-09T07:58:43.689Z",
+      "end_at": "2026-12-09T09:58:43.689Z",
+      "status": "upcoming",
+      "created_at": "2026-12-09T02:38:43.689Z",
+      "updated_at": "2026-12-09T02:38:43.689Z"
+    },
+    {
+      "id": "RES-1044",
+      "slot_id": "S-B02",
+      "user_id": "usr-driver-2",
+      "vehicle_id": "veh-5",
+      "start_at": "2026-12-09T07:30:43.689Z",
+      "end_at": "2026-12-09T09:28:43.689Z",
+      "status": "active",
+      "created_at": "2026-12-09T01:38:43.689Z",
+      "updated_at": "2026-12-09T01:38:43.689Z"
+    },
+    {
+      "id": "RES-1045",
+      "slot_id": "S-D02",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-3",
+      "start_at": "2026-12-09T10:38:43.689Z",
+      "end_at": "2026-12-09T12:38:43.689Z",
+      "status": "upcoming",
+      "created_at": "2026-12-09T05:38:43.689Z",
+      "updated_at": "2026-12-09T05:38:43.689Z"
+    },
+    {
+      "id": "RES-1035",
+      "slot_id": "S-A05",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-1",
+      "start_at": "2026-12-08T04:38:43.689Z",
+      "end_at": "2026-12-08T06:38:43.689Z",
+      "status": "completed",
+      "created_at": "2026-12-07T07:38:43.689Z",
+      "updated_at": "2026-12-08T06:38:43.689Z",
+      "extended_count": 1
+    },
+    {
+      "id": "RES-1032",
+      "slot_id": "S-A02",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-1",
+      "start_at": "2026-12-06T03:38:43.689Z",
+      "end_at": "2026-12-06T05:38:43.689Z",
+      "status": "completed",
+      "created_at": "2026-12-05T07:38:43.689Z",
+      "updated_at": "2026-12-06T05:38:43.689Z"
+    },
+    {
+      "id": "RES-1028",
+      "slot_id": "S-C04",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-2",
+      "start_at": "2026-12-04T05:38:43.689Z",
+      "end_at": "2026-12-04T07:38:43.689Z",
+      "status": "cancelled",
+      "created_at": "2026-12-03T07:38:43.689Z",
+      "updated_at": "2026-12-04T02:38:43.689Z"
+    },
+    {
+      "id": "RES-1024",
+      "slot_id": "S-B09",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-2",
+      "start_at": "2026-12-01T04:38:43.689Z",
+      "end_at": "2026-12-01T06:38:43.689Z",
+      "status": "no_show",
+      "created_at": "2026-11-30T07:38:43.689Z",
+      "updated_at": "2026-12-01T06:38:43.689Z"
+    },
+    {
+      "id": "RES-1019",
+      "slot_id": "S-D01",
+      "user_id": "usr-driver-1",
+      "vehicle_id": "veh-3",
+      "start_at": "2026-11-28T03:38:43.689Z",
+      "end_at": "2026-11-28T05:38:43.689Z",
+      "status": "completed",
+      "created_at": "2026-11-27T07:38:43.689Z",
+      "updated_at": "2026-11-28T05:38:43.689Z",
+      "modified_count": 1
+    },
+    {
+      "id": "RES-1036",
+      "slot_id": "S-B07",
+      "user_id": "usr-driver-2",
+      "vehicle_id": "veh-4",
+      "start_at": "2026-12-07T02:38:43.689Z",
+      "end_at": "2026-12-07T05:38:43.689Z",
+      "status": "completed",
+      "created_at": "2026-12-06T07:38:43.689Z",
+      "updated_at": "2026-12-07T05:38:43.689Z"
+    }
+  ],
+  "visits": [
+    {
+      "id": "VIS-901",
+      "reservation_id": "RES-1041",
+      "entered_at": "2026-12-09T06:53:43.689Z",
+      "exited_at": null,
+      "plate_number": "DL-01-EV-4821",
+      "vehicle_type": "ev",
+      "vehicle_colour": "#1E88E5",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": null
+    },
+    {
+      "id": "VIS-902",
+      "reservation_id": "RES-1042",
+      "entered_at": "2026-12-09T05:23:43.689Z",
+      "exited_at": null,
+      "plate_number": "UP-16-BZ-7712",
+      "vehicle_type": "suv",
+      "vehicle_colour": "#10B981",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": null
+    },
+    {
+      "id": "VIS-895",
+      "reservation_id": "RES-1035",
+      "entered_at": "2026-12-08T04:43:43.689Z",
+      "exited_at": "2026-12-08T06:43:43.689Z",
+      "plate_number": "DL-01-EV-4821",
+      "vehicle_type": "ev",
+      "vehicle_colour": "#1E88E5",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": "usr-attendant-1"
+    },
+    {
+      "id": "VIS-890",
+      "reservation_id": "RES-1032",
+      "entered_at": "2026-12-06T03:43:43.689Z",
+      "exited_at": "2026-12-06T05:33:43.689Z",
+      "plate_number": "DL-01-EV-4821",
+      "vehicle_type": "ev",
+      "vehicle_colour": "#1E88E5",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": "usr-attendant-1"
+    },
+    {
+      "id": "VIS-882",
+      "reservation_id": "RES-1019",
+      "entered_at": "2026-11-28T03:48:43.689Z",
+      "exited_at": "2026-11-28T05:38:43.689Z",
+      "plate_number": "DL-09-MK-2177",
+      "vehicle_type": "motorbike",
+      "vehicle_colour": "#F59E0B",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": "usr-attendant-1"
+    },
+    {
+      "id": "VIS-896",
+      "reservation_id": "RES-1036",
+      "entered_at": "2026-12-07T02:43:43.689Z",
+      "exited_at": "2026-12-07T05:48:43.689Z",
+      "plate_number": "UP-16-BZ-7712",
+      "vehicle_type": "suv",
+      "vehicle_colour": "#10B981",
+      "recorded_by_entry": "usr-attendant-1",
+      "recorded_by_exit": "usr-attendant-1"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "NTF-1",
+      "user_id": "usr-driver-1",
+      "type": "entry",
+      "title": "Entry recorded for A02",
+      "message": "Attendant recorded your Blue EV Hatch entering bay A02.",
+      "reservation_id": "RES-1041",
+      "slot_id": "S-A02",
+      "dedupe_key": "seed-entry-1041",
+      "created_at": "2026-12-09T06:53:43.689Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-2",
+      "user_id": "usr-driver-1",
+      "type": "starts_soon",
+      "title": "Upcoming reservation in C05",
+      "message": "Your booking at Zone C · C05 starts in 20 minutes.",
+      "reservation_id": "RES-1043",
+      "slot_id": "S-C05",
+      "dedupe_key": "seed-soon-1043",
+      "created_at": "2026-12-09T07:28:43.689Z",
+      "read_at": null
+    }
+  ],
+  "audit": [
+    {
+      "id": "AUD-1",
+      "reservation_id": "RES-1041",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_created",
+      "old_values": null,
+      "new_values": {
+        "slot_id": "S-A02",
+        "status": "upcoming"
+      },
+      "created_at": "2026-12-09T04:38:43.689Z"
+    },
+    {
+      "id": "AUD-2",
+      "reservation_id": "RES-1041",
+      "actor_id": "usr-attendant-1",
+      "actor_role": "attendant",
+      "action": "entry_recorded",
+      "old_values": null,
+      "new_values": {
+        "plate_number": "DL-01-EV-4821",
+        "entered_at": "2026-12-09T06:53:43.689Z"
+      },
+      "created_at": "2026-12-09T06:53:43.689Z"
+    },
+    {
+      "id": "AUD-3",
+      "reservation_id": "RES-1042",
+      "actor_id": "usr-attendant-1",
+      "actor_role": "attendant",
+      "action": "entry_recorded",
+      "old_values": null,
+      "new_values": {
+        "plate_number": "UP-16-BZ-7712",
+        "entered_at": "2026-12-09T05:23:43.689Z"
+      },
+      "created_at": "2026-12-09T05:23:43.689Z"
+    },
+    {
+      "id": "AUD-4",
+      "reservation_id": "RES-1035",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_extended",
+      "old_values": {
+        "end_at": "2026-12-08T06:08:43.689Z"
+      },
+      "new_values": {
+        "end_at": "2026-12-08T06:38:43.689Z"
+      },
+      "created_at": "2026-12-08T05:38:43.689Z"
+    },
+    {
+      "id": "AUD-5",
+      "reservation_id": "RES-1028",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_cancelled",
+      "old_values": {
+        "status": "upcoming"
+      },
+      "new_values": {
+        "status": "cancelled"
+      },
+      "created_at": "2026-12-04T02:38:43.689Z"
+    }
+  ],
+  "reset_tokens": []
+}
