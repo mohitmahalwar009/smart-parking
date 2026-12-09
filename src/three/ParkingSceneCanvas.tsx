@@ -913,8 +913,9 @@ export const ParkingSceneCanvas: React.FC<ParkingSceneCanvasProps> = ({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (!isInteractive) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
       const panStep = 2.5;
       let handled = true;
       if (e.key === 'ArrowUp') {

@@ -41,6 +41,10 @@ export const DriverReservationsPage: React.FC = () => {
   const initialTab = searchParams.get('tab') === 'history' ? 'history' : 'current';
   const [activeTab, setActiveTab] = useState<'current' | 'history'>(initialTab);
 
+  useEffect(() => {
+    setActiveTab(searchParams.get('tab') === 'history' ? 'history' : 'current');
+  }, [searchParams]);
+
   const reservations = useSmartParkStore((s) => s.reservations);
   const zones = useSmartParkStore((s) => s.zones);
   const vehicles = useSmartParkStore((s) => s.vehicles);

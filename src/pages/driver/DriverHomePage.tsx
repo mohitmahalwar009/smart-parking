@@ -24,6 +24,8 @@ import {
   formatCampusDate,
   formatCampusTime,
   formatDurationMinutes,
+  getDefaultReservationWindow,
+  isBlockingStatus,
   toCampusDateInput,
 } from '../../shared/parking';
 import { ParkingSceneCanvas } from '../../three/ParkingSceneCanvas';
@@ -69,10 +71,16 @@ export const DriverHomePage: React.FC = () => {
   const navigate = useNavigate();
 
   // Quick Reserve state
+  const quickDefaults = useMemo(
+    () => getDefaultReservationWindow(user?.preferences.preferred_duration_minutes ?? 120),
+    // Initialize once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const [quickVehicleId, setQuickVehicleId] = useState(user?.preferences.default_vehicle_id ?? '');
-  const [quickDate, setQuickDate] = useState(toCampusDateInput());
-  const [quickStart, setQuickStart] = useState('14:00');
-  const [quickEnd, setQuickEnd] = useState('16:00');
+  const [quickDate, setQuickDate] = useState(quickDefaults.date);
+  const [quickStart, setQuickStart] = useState(quickDefaults.start);
+  const [quickEnd, setQuickEnd] = useState(quickDefaults.end);
   const [quickSuggestions, setQuickSuggestions] = useState<SuggestionCandidate[] | null>(null);
   const [quickLoading, setQuickLoading] = useState(false);
 
@@ -113,6 +121,11 @@ export const DriverHomePage: React.FC = () => {
       reservations.find(
         (r) => r.derived_status === 'active' && r.visit?.entered_at && !r.visit.exited_at,
       ) ?? null,
+    [reservations],
+  );
+
+  const activeOrUpcomingCount = useMemo(
+    () => reservations.filter((r) => isBlockingStatus(r.derived_status)).length,
     [reservations],
   );
 
@@ -365,6 +378,14 @@ export const DriverHomePage: React.FC = () => {
                 >
                   Cancel
                 </Button>
+              )}
+              {activeOrUpcomingCount > 1 && (
+                <Link
+                  to="/app/reservations"
+                  className="ml-auto text-xs font-semibold text-[#168BFF] hover:underline"
+                >
+                  View all ({activeOrUpcomingCount})
+                </Link>
               )}
             </div>
           </Card>

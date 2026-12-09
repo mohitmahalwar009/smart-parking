@@ -402,18 +402,21 @@ export const useSmartParkStore = create<SmartParkState>((set, get) => ({
 
   fetchDriverData: async () => {
     if (get().user?.role !== 'driver') return;
-    const [resData, vehData, favData, ntfData] = await Promise.all([
+    const [resR, vehR, favR, ntfR] = await Promise.allSettled([
       apiFetch<{ reservations: EnrichedReservation[] }>('/api/reservations'),
       apiFetch<{ vehicles: Vehicle[] }>('/api/vehicles'),
       apiFetch<{ favourites: Favourite[] }>('/api/favourites'),
       apiFetch<{ notifications: AppNotification[] }>('/api/notifications'),
     ]);
-    set({
-      reservations: resData.reservations,
-      vehicles: vehData.vehicles,
-      favourites: favData.favourites,
-      notifications: ntfData.notifications,
-    });
+    set((state) => ({
+      reservations: resR.status === 'fulfilled' ? resR.value.reservations : state.reservations,
+      vehicles: vehR.status === 'fulfilled' ? vehR.value.vehicles : state.vehicles,
+      favourites: favR.status === 'fulfilled' ? favR.value.favourites : state.favourites,
+      notifications: ntfR.status === 'fulfilled' ? ntfR.value.notifications : state.notifications,
+    }));
+    if (resR.status === 'rejected') {
+      throw resR.reason;
+    }
   },
 
   syncNotifications: async () => {

@@ -13,8 +13,8 @@ import {
   SuggestionCandidate,
   campusDateTimeToUtcIso,
   formatCampusTime,
+  getDefaultReservationWindow,
   isVehicleCompatibleWithSlot,
-  toCampusDateInput,
 } from '../../shared/parking';
 import { ParkingSceneCanvas } from '../../three/ParkingSceneCanvas';
 import {
@@ -40,16 +40,20 @@ export const DriverReservePage: React.FC = () => {
   const selectSlot = useSmartParkStore((s) => s.selectSlot);
   const pushToast = useSmartParkStore((s) => s.pushToast);
 
-  const defaultStart = searchParams.get('start') ?? '15:00';
-  const defaultEnd = searchParams.get('end') ?? '17:00';
+  const defaultWindow = useMemo(
+    () => getDefaultReservationWindow(user?.preferences.preferred_duration_minutes ?? 120),
+    // Initialize once per mount/user preference load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const [vehicleId, setVehicleId] = useState(
     searchParams.get('vehicleId') ?? user?.preferences.default_vehicle_id ?? '',
   );
   const [zoneFilter, setZoneFilter] = useState('all');
-  const [dateStr, setDateStr] = useState(searchParams.get('date') ?? toCampusDateInput());
-  const [startStr, setStartStr] = useState(defaultStart);
-  const [endStr, setEndStr] = useState(defaultEnd);
+  const [dateStr, setDateStr] = useState(searchParams.get('date') ?? defaultWindow.date);
+  const [startStr, setStartStr] = useState(searchParams.get('start') ?? defaultWindow.start);
+  const [endStr, setEndStr] = useState(searchParams.get('end') ?? defaultWindow.end);
   const [destinationId, setDestinationId] = useState(
     user?.preferences.default_destination_id ?? 'academic_block',
   );
@@ -106,9 +110,14 @@ export const DriverReservePage: React.FC = () => {
       setErrorMsg('Enter a valid date and time.');
       return;
     }
-    if (new Date(endIso).getTime() <= new Date(startIso).getTime()) {
+    const startMs = new Date(startIso).getTime();
+    const endMs = new Date(endIso).getTime();
+    if (endMs <= startMs) {
       setErrorMsg('End time must be after start time.');
       return;
+    }
+    if (startMs < Date.now() - 5 * 60_000) {
+      setErrorMsg('Selected start time is in the past. Choose a current or future time.');
     }
 
     setSuggestLoading(true);
@@ -127,7 +136,16 @@ export const DriverReservePage: React.FC = () => {
       });
       setSuggestions(res.suggestions);
       setAltWindows(res.alternativeWindows);
-      if (!selectedSlotId && res.suggestions[0]) {
+
+      const currentSnap = mapSlots.find((m) => m.slot.id === selectedSlotId);
+      const currentCompatible = currentSnap
+        ? isVehicleCompatibleWithSlot(
+            activeVehicle?.type ?? null,
+            currentSnap.slot.type,
+            activeVehicle?.accessibility_flag ?? false,
+          )
+        : false;
+      if ((!selectedSlotId || (mapSlots.length > 0 && !currentCompatible)) && res.suggestions[0]) {
         setSelectedSlotId(res.suggestions[0].slot.id);
         selectSlot(res.suggestions[0].slot.id);
       }
@@ -149,7 +167,9 @@ export const DriverReservePage: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
     if (!selectedSlotId) {
-      setErrorMsg('Select a compatible bay from suggestions or the bay list.');
+      const msg = 'Select a compatible bay from suggestions or the bay list.';
+      setErrorMsg(msg);
+      pushToast({ type: 'error', title: 'Select a bay first', description: msg });
       return;
     }
 
@@ -159,7 +179,31 @@ export const DriverReservePage: React.FC = () => {
       startIso = campusDateTimeToUtcIso(dateStr, startStr);
       endIso = campusDateTimeToUtcIso(dateStr, endStr);
     } catch {
-      setErrorMsg('Invalid date or time.');
+      const msg = 'Invalid date or time.';
+      setErrorMsg(msg);
+      pushToast({ type: 'error', title: 'Invalid time window', description: msg });
+      return;
+    }
+
+    const startMs = new Date(startIso).getTime();
+    const endMs = new Date(endIso).getTime();
+    const nowMs = Date.now();
+    if (endMs <= startMs) {
+      const msg = 'End time must be strictly after start time.';
+      setErrorMsg(msg);
+      pushToast({ type: 'error', title: 'Invalid time window', description: msg });
+      return;
+    }
+    if (startMs < nowMs - 5 * 60_000) {
+      const msg = 'Start time cannot be in the past.';
+      setErrorMsg(msg);
+      pushToast({ type: 'error', title: 'Start time in the past', description: msg });
+      return;
+    }
+    if (endMs <= nowMs) {
+      const msg = 'End time must be in the future.';
+      setErrorMsg(msg);
+      pushToast({ type: 'error', title: 'Invalid time window', description: msg });
       return;
     }
 
@@ -179,10 +223,17 @@ export const DriverReservePage: React.FC = () => {
         title: `Reservation ${res.reservation.id} confirmed`,
         description: `Bay ${selectedSlotSnap?.slot.label ?? selectedSlotId} booked for ${startStr}–${endStr}.`,
       });
-      await Promise.all([fetchDriverData(), fetchMap()]);
-      navigate(`/app/reservations/${res.reservation.id}`);
+      await fetchDriverData();
+      fetchMap().catch(() => {});
+      navigate('/app/reservations');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Booking failed.');
+      const msg = err instanceof Error ? err.message : 'Booking failed.';
+      setErrorMsg(msg);
+      pushToast({
+        type: 'error',
+        title: 'Reservation not completed',
+        description: msg,
+      });
     } finally {
       setSubmitting(false);
     }
@@ -438,6 +489,16 @@ export const DriverReservePage: React.FC = () => {
                 );
               })}
             </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-[var(--sp-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="text-xs space-y-0.5">

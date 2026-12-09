@@ -555,7 +555,7 @@ export function formatCampusTime(iso: string | Date): string {
     timeZone: CAMPUS_TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).format(date);
 }
 
@@ -594,12 +594,52 @@ export function toCampusDateInput(date: Date = new Date()): string {
 
 export function campusDateTimeToUtcIso(dateStr: string, timeStr: string): string {
   // Campus timezone Asia/Kolkata is fixed UTC+05:30
-  const local = `${dateStr}T${timeStr}:00+05:30`;
+  const trimmedTime = timeStr.trim();
+  const normalizedTime = /^\d{2}:\d{2}:\d{2}$/.test(trimmedTime)
+    ? trimmedTime
+    : `${trimmedTime.slice(0, 5)}:00`;
+  const local = `${dateStr}T${normalizedTime}+05:30`;
   const parsed = new Date(local);
   if (Number.isNaN(parsed.getTime())) {
     throw new Error('Invalid date or time value');
   }
   return parsed.toISOString();
+}
+
+export function getDefaultReservationWindow(
+  durationMinutes: number = 120,
+  nowMs: number = Date.now(),
+): { date: string; start: string; end: string } {
+  const safeDuration = Math.max(30, Math.min(8 * 60, durationMinutes || 120));
+  // Advance at least 5 minutes and snap to next 15-minute boundary in Asia/Kolkata
+  const leadMs = nowMs + 5 * 60_000;
+  const stepMs = 15 * 60_000;
+  const roundedStartMs = Math.ceil(leadMs / stepMs) * stepMs;
+  const roundedDate = new Date(roundedStartMs);
+  const campusDate = toCampusDateInput(roundedDate);
+  const [hh, mm] = formatCampusTime(roundedDate).split(':').map(Number);
+  const startTotalMins = hh * 60 + mm;
+
+  const formatMins = (total: number) =>
+    `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+
+  // If less than 45 minutes remain in the campus day, default to 09:00 tomorrow
+  if (startTotalMins >= 23 * 60 + 15) {
+    const tomorrow = toCampusDateInput(new Date(roundedStartMs + 24 * 60 * 60_000));
+    const endMins = Math.min(23 * 60 + 55, 9 * 60 + safeDuration);
+    return {
+      date: tomorrow,
+      start: '09:00',
+      end: formatMins(endMins),
+    };
+  }
+
+  const endTotalMins = Math.min(23 * 60 + 55, startTotalMins + safeDuration);
+  return {
+    date: campusDate,
+    start: formatMins(startTotalMins),
+    end: formatMins(endTotalMins),
+  };
 }
 
 export function getCampusDayBoundsIso(dateStr?: string): { startIso: string; endIso: string } {

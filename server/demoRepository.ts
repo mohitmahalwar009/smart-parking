@@ -552,6 +552,9 @@ export class DemoRepository implements ParkingRepository {
     if (startMs < nowMs - 5 * 60_000) {
       throw new RepoError(400, 'Start time cannot be in the past.');
     }
+    if (endMs <= nowMs) {
+      throw new RepoError(400, 'End time must be in the future.');
+    }
 
     const db = store.getState();
     const slot = db.slots.find((s) => s.id === params.slot_id);

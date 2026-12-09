@@ -497,7 +497,7 @@
         "onboarding_completed": false
       },
       "created_at": "2026-10-25T07:38:43.689Z",
-      "last_sign_in_at": "2026-12-09T05:38:43.689Z",
+      "last_sign_in_at": "2026-12-09T09:46:00.461Z",
       "password_hash": "e4372b9deb6cb091a3a7da4c7f88d359:fe2f5867d0cd47b1db5ae2f00b33fdf3f43b133fd0b85c3f24c0df9fc9845e04b4b9c27f71d4fac121b36f87f572b9c15e597616002c19a8a69cfd551c4451f9"
     },
     {
@@ -575,6 +575,44 @@
       "created_at": "2026-08-11T07:38:43.689Z",
       "last_sign_in_at": "2026-12-09T07:03:43.689Z",
       "password_hash": "d6a867dc079ddfad714733dbd7761f19:adb2126efe3adaf86b478ad9b434239b1c845e359445409b26047470e5c3055ddb746f25fa73865a3fa16ffac40adda3ca6ebb19f33d72e484ad8304859a1093"
+    },
+    {
+      "id": "usr-7364dd32",
+      "role": "driver",
+      "display_name": "Mohit Mahalwar",
+      "email": "mohitmahalwar08@gmail.com",
+      "phone": "7906650105",
+      "campus_id": "12615000954",
+      "staff_id": "",
+      "assigned_lot": "",
+      "department": "",
+      "avatar_url": null,
+      "avatar_colour": "#168BFF",
+      "preferences": {
+        "theme": "system",
+        "quality": "high",
+        "reduce_motion_override": false,
+        "ripple_cursor": true,
+        "sound_alerts": false,
+        "toast_alerts": true,
+        "reminder_lead_minutes": [
+          30,
+          15,
+          5
+        ],
+        "mute_reminders": false,
+        "default_vehicle_id": "veh-506a9bf2",
+        "default_destination_id": "academic_block",
+        "preferred_zone_id": "Z-A",
+        "preferred_duration_minutes": 120,
+        "compact_density": false,
+        "default_ops_view": "split",
+        "text_scale": "normal",
+        "onboarding_completed": true
+      },
+      "created_at": "2026-12-09T09:43:40.154Z",
+      "last_sign_in_at": "2026-12-09T10:00:04.037Z",
+      "password_hash": "af37dc687a64e9832aad9c8303e99d3e:8027a303a0cd328c1cfdae559dc527a1962232508be36d6fcf2098f70c32a352d112ff5b2b4a7e4e0ee5aa02cd8fc9f338ba148303c56c93e4f0e70908b91297"
     }
   ],
   "vehicles": [
@@ -627,6 +665,16 @@
       "plate_number": "UP-16-AZ-3190",
       "accessibility_flag": true,
       "created_at": "2026-11-24T07:38:43.689Z"
+    },
+    {
+      "id": "veh-506a9bf2",
+      "user_id": "usr-7364dd32",
+      "nickname": "swift",
+      "type": "hatchback",
+      "colour": "#ff5b14",
+      "plate_number": "HR50D2546",
+      "accessibility_flag": true,
+      "created_at": "2026-12-09T09:45:13.384Z"
     }
   ],
   "favourites": [
@@ -661,6 +709,30 @@
   ],
   "reservations": [
     {
+      "id": "RES-6397",
+      "reservation_code": "RES-6397",
+      "slot_id": "S-A02",
+      "user_id": "usr-driver-1",
+      "vehicle_id": null,
+      "start_at": "2026-12-09T10:00:00.000Z",
+      "end_at": "2026-12-09T12:00:00.000Z",
+      "status": "cancelled",
+      "created_at": "2026-12-09T09:46:00.477Z",
+      "updated_at": "2026-12-09T09:46:00.524Z"
+    },
+    {
+      "id": "RES-9425",
+      "reservation_code": "RES-9425",
+      "slot_id": "S-A04",
+      "user_id": "usr-driver-1",
+      "vehicle_id": null,
+      "start_at": "2026-12-09T10:12:03.842Z",
+      "end_at": "2026-12-09T12:12:03.842Z",
+      "status": "cancelled",
+      "created_at": "2026-12-09T09:42:03.851Z",
+      "updated_at": "2026-12-09T09:42:03.890Z"
+    },
+    {
       "id": "RES-1041",
       "slot_id": "S-A02",
       "user_id": "usr-driver-1",
@@ -689,9 +761,9 @@
       "vehicle_id": "veh-2",
       "start_at": "2026-12-09T07:58:43.689Z",
       "end_at": "2026-12-09T09:58:43.689Z",
-      "status": "upcoming",
+      "status": "no_show",
       "created_at": "2026-12-09T02:38:43.689Z",
-      "updated_at": "2026-12-09T02:38:43.689Z"
+      "updated_at": "2026-12-09T09:41:43.552Z"
     },
     {
       "id": "RES-1044",
@@ -700,9 +772,9 @@
       "vehicle_id": "veh-5",
       "start_at": "2026-12-09T07:30:43.689Z",
       "end_at": "2026-12-09T09:28:43.689Z",
-      "status": "active",
+      "status": "no_show",
       "created_at": "2026-12-09T01:38:43.689Z",
-      "updated_at": "2026-12-09T01:38:43.689Z"
+      "updated_at": "2026-12-09T09:41:43.552Z"
     },
     {
       "id": "RES-1045",
@@ -854,6 +926,78 @@
   ],
   "notifications": [
     {
+      "id": "NTF-3c1cdbcf",
+      "user_id": "usr-driver-1",
+      "type": "cancelled",
+      "title": "Cancelled bay A02",
+      "message": "Reservation RES-6397 was cancelled and the bay is free again.",
+      "reservation_id": "RES-6397",
+      "slot_id": "S-A02",
+      "dedupe_key": "cancel-RES-6397",
+      "created_at": "2026-12-09T09:46:00.524Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-e31376b8",
+      "user_id": "usr-driver-1",
+      "type": "created",
+      "title": "Confirmed bay A02",
+      "message": "Reserved A02 from 15:30 to 17:30.",
+      "reservation_id": "RES-6397",
+      "slot_id": "S-A02",
+      "dedupe_key": "created-RES-6397",
+      "created_at": "2026-12-09T09:46:00.477Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-6857e12c",
+      "user_id": "usr-driver-1",
+      "type": "cancelled",
+      "title": "Cancelled bay A04",
+      "message": "Reservation RES-9425 was cancelled and the bay is free again.",
+      "reservation_id": "RES-9425",
+      "slot_id": "S-A04",
+      "dedupe_key": "cancel-RES-9425",
+      "created_at": "2026-12-09T09:42:03.890Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-0a7de6aa",
+      "user_id": "usr-driver-1",
+      "type": "created",
+      "title": "Confirmed bay A04",
+      "message": "Reserved A04 from 15:42 to 17:42.",
+      "reservation_id": "RES-9425",
+      "slot_id": "S-A04",
+      "dedupe_key": "created-RES-9425",
+      "created_at": "2026-12-09T09:42:03.851Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-d10a9416",
+      "user_id": "usr-driver-2",
+      "type": "no_show",
+      "title": "Missed booking on B02",
+      "message": "Grace period expired without recorded entry; bay B02 was released.",
+      "reservation_id": "RES-1044",
+      "slot_id": "S-B02",
+      "dedupe_key": "noshow-RES-1044",
+      "created_at": "2026-12-09T09:41:43.552Z",
+      "read_at": null
+    },
+    {
+      "id": "NTF-b9df8d34",
+      "user_id": "usr-driver-1",
+      "type": "no_show",
+      "title": "Missed booking on C05",
+      "message": "Grace period expired without recorded entry; bay C05 was released.",
+      "reservation_id": "RES-1043",
+      "slot_id": "S-C05",
+      "dedupe_key": "noshow-RES-1043",
+      "created_at": "2026-12-09T09:41:43.552Z",
+      "read_at": null
+    },
+    {
       "id": "NTF-1",
       "user_id": "usr-driver-1",
       "type": "entry",
@@ -879,6 +1023,90 @@
     }
   ],
   "audit": [
+    {
+      "id": "AUD-7411f65e",
+      "reservation_id": "RES-6397",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_cancelled",
+      "old_values": {
+        "status": "upcoming"
+      },
+      "new_values": {
+        "status": "cancelled"
+      },
+      "created_at": "2026-12-09T09:46:00.524Z"
+    },
+    {
+      "id": "AUD-afffbd86",
+      "reservation_id": "RES-6397",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_created",
+      "old_values": null,
+      "new_values": {
+        "slot_id": "S-A02",
+        "start_at": "2026-12-09T10:00:00.000Z",
+        "end_at": "2026-12-09T12:00:00.000Z"
+      },
+      "created_at": "2026-12-09T09:46:00.477Z"
+    },
+    {
+      "id": "AUD-05654e32",
+      "reservation_id": "RES-9425",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_cancelled",
+      "old_values": {
+        "status": "upcoming"
+      },
+      "new_values": {
+        "status": "cancelled"
+      },
+      "created_at": "2026-12-09T09:42:03.890Z"
+    },
+    {
+      "id": "AUD-5b5bd0ee",
+      "reservation_id": "RES-9425",
+      "actor_id": "usr-driver-1",
+      "actor_role": "driver",
+      "action": "reservation_created",
+      "old_values": null,
+      "new_values": {
+        "slot_id": "S-A04",
+        "start_at": "2026-12-09T10:12:03.842Z",
+        "end_at": "2026-12-09T12:12:03.842Z"
+      },
+      "created_at": "2026-12-09T09:42:03.851Z"
+    },
+    {
+      "id": "AUD-75ab57bf",
+      "reservation_id": "RES-1044",
+      "actor_id": "system",
+      "actor_role": "system",
+      "action": "status_no_show",
+      "old_values": {
+        "status": "active"
+      },
+      "new_values": {
+        "status": "no_show"
+      },
+      "created_at": "2026-12-09T09:41:43.552Z"
+    },
+    {
+      "id": "AUD-5d4cfb7a",
+      "reservation_id": "RES-1043",
+      "actor_id": "system",
+      "actor_role": "system",
+      "action": "status_no_show",
+      "old_values": {
+        "status": "upcoming"
+      },
+      "new_values": {
+        "status": "no_show"
+      },
+      "created_at": "2026-12-09T09:41:43.552Z"
+    },
     {
       "id": "AUD-1",
       "reservation_id": "RES-1041",
